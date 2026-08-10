@@ -1,55 +1,111 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Text;
 
 namespace FuSan21.MacroDeck.Teams
 {
     /// <summary>
-    /// The status glyphs are drawn at runtime rather than shipped as image resources,
-    /// which keeps the plugin free of Microsoft brand assets and avoids a .resx.
+    /// The toolbar status glyph, drawn at runtime rather than shipped as an image
+    /// resource so it stays in step with ExtensionIcon.png and needs no .resx.
+    ///
+    /// Same mark as the extension icon: layered rounded figures with a dark front tile
+    /// carrying a white T. It sits in the Microsoft Teams visual family without copying
+    /// the mark — two flat figures rather than Microsoft's gradient stack. Rendered in
+    /// colour while a call is detected and in grey otherwise.
     /// </summary>
     internal static class Icons
     {
-        private static readonly Color ConnectedColor = Color.FromArgb(0x62, 0x64, 0xA7);
-        private static readonly Color DisconnectedColor = Color.FromArgb(0x6E, 0x6E, 0x6E);
+        private static readonly Color HeadHi = Color.FromArgb(0x9C, 0x9F, 0xFF);
+        private static readonly Color HeadLo = Color.FromArgb(0x7B, 0x7B, 0xF5);
+        private static readonly Color BodyHi = Color.FromArgb(0x92, 0x9C, 0xFF);
+        private static readonly Color BodyLo = Color.FromArgb(0x7A, 0x68, 0xF2);
+        private static readonly Color TileHi = Color.FromArgb(0x4A, 0x50, 0xCC);
+        private static readonly Color TileLo = Color.FromArgb(0x2B, 0x1D, 0xA0);
+        private static readonly Color BgHi = Color.FromArgb(0x6E, 0x74, 0xD8);
+        private static readonly Color BgLo = Color.FromArgb(0x3B, 0x3F, 0x9B);
 
         private static Bitmap _connected;
         private static Bitmap _disconnected;
 
-        public static Bitmap Connected => _connected ??= Render(ConnectedColor);
+        public static Bitmap Connected => _connected ??= Render(64, colour: true);
 
-        public static Bitmap Disconnected => _disconnected ??= Render(DisconnectedColor);
+        public static Bitmap Disconnected => _disconnected ??= Render(64, colour: false);
 
-        private static Bitmap Render(Color color)
+        private static Bitmap Render(int size, bool colour)
         {
-            const int size = 64;
             var bitmap = new Bitmap(size, size);
+            using var g = Graphics.FromImage(bitmap);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
 
-            using var graphics = Graphics.FromImage(bitmap);
-            graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            graphics.Clear(Color.Transparent);
+            var u = size / 100f;
 
-            using (var brush = new SolidBrush(color))
-            using (var path = RoundedRect(new Rectangle(6, 6, size - 12, size - 12), 10))
+            var pad = 5 * u;
+            using (var tile = Rounded(new RectangleF(pad, pad, size - pad * 2, size - pad * 2), 23.5f * u))
             {
-                graphics.FillPath(brush, path);
+                Fill(g, tile, Shade(BgHi, colour), Shade(BgLo, colour));
             }
 
-            using (var font = new Font("Segoe UI", 30f, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (var format = new StringFormat
+            Ellipse(g, new RectangleF(37 * u, 16 * u, 21 * u, 21 * u), Shade(HeadHi, colour), Shade(HeadLo, colour));
+            Ellipse(g, new RectangleF(58 * u, 24 * u, 16 * u, 16 * u), Shade(HeadHi, colour), Shade(HeadLo, colour));
+
+            using (var body = Rounded(new RectangleF(30 * u, 40 * u, 48 * u, 34 * u), 10 * u))
             {
-                Alignment = StringAlignment.Center,
-                LineAlignment = StringAlignment.Center
-            })
-            {
-                graphics.DrawString("T", font, Brushes.White, new RectangleF(6, 6, size - 12, size - 12), format);
+                Fill(g, body, Shade(BodyHi, colour), Shade(BodyLo, colour));
             }
+
+            TTile(g, new RectangleF(17 * u, 42 * u, 34 * u, 34 * u), colour);
 
             return bitmap;
         }
 
-        private static GraphicsPath RoundedRect(Rectangle bounds, int radius)
+        private static void TTile(Graphics g, RectangleF r, bool colour)
+        {
+            using (var path = Rounded(r, r.Width * 0.2f))
+            {
+                Fill(g, path, Shade(TileHi, colour), Shade(TileLo, colour));
+            }
+
+            using var white = new SolidBrush(Color.White);
+            var barWidth = r.Width * 0.60f;
+            var barHeight = r.Height * 0.135f;
+            var barY = r.Y + r.Height * 0.24f;
+            g.FillRectangle(white, r.X + (r.Width - barWidth) / 2f, barY, barWidth, barHeight);
+
+            var stemWidth = r.Width * 0.155f;
+            g.FillRectangle(white, r.X + (r.Width - stemWidth) / 2f, barY, stemWidth, r.Height * 0.52f);
+        }
+
+        /// <summary>
+        /// Desaturates to grey for the disconnected state, keeping the original
+        /// brightness so the mark stays readable rather than turning into a flat blob.
+        /// </summary>
+        private static Color Shade(Color c, bool colour)
+        {
+            if (colour)
+            {
+                return c;
+            }
+
+            var luma = (int)(c.R * 0.299 + c.G * 0.587 + c.B * 0.114);
+            return Color.FromArgb(c.A, luma, luma, luma);
+        }
+
+        private static void Fill(Graphics g, GraphicsPath path, Color from, Color to)
+        {
+            var bounds = path.GetBounds();
+            bounds.Inflate(1, 1);
+            using var brush = new LinearGradientBrush(bounds, from, to, LinearGradientMode.Vertical);
+            g.FillPath(brush, path);
+        }
+
+        private static void Ellipse(Graphics g, RectangleF r, Color from, Color to)
+        {
+            using var path = new GraphicsPath();
+            path.AddEllipse(r);
+            Fill(g, path, from, to);
+        }
+
+        private static GraphicsPath Rounded(RectangleF bounds, float radius)
         {
             var diameter = radius * 2;
             var path = new GraphicsPath();
