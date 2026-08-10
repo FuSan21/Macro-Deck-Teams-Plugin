@@ -9,8 +9,12 @@ namespace FuSan21.MacroDeck.Teams
     ///
     /// Same mark as the extension icon: layered rounded figures with a dark front tile
     /// carrying a white T. It sits in the Microsoft Teams visual family without copying
-    /// the mark — two flat figures rather than Microsoft's gradient stack. Rendered in
-    /// colour while a call is detected and in grey otherwise.
+    /// the mark — two flat figures rather than Microsoft's gradient stack.
+    ///
+    /// Rendered in colour while the integration is enabled and in grey when it is off, so
+    /// the toolbar shows at a glance whether the plugin is doing anything at all. Call
+    /// state is reported in the tooltip rather than the icon, since "switched off" is the
+    /// more important thing to be able to see.
     /// </summary>
     internal static class Icons
     {
@@ -23,12 +27,12 @@ namespace FuSan21.MacroDeck.Teams
         private static readonly Color BgHi = Color.FromArgb(0x6E, 0x74, 0xD8);
         private static readonly Color BgLo = Color.FromArgb(0x3B, 0x3F, 0x9B);
 
-        private static Bitmap _connected;
-        private static Bitmap _disconnected;
+        private static Bitmap _enabled;
+        private static Bitmap _disabled;
 
-        public static Bitmap Connected => _connected ??= Render(64, colour: true);
+        public static Bitmap Enabled => _enabled ??= Render(64, colour: true);
 
-        public static Bitmap Disconnected => _disconnected ??= Render(64, colour: false);
+        public static Bitmap Disabled => _disabled ??= Render(64, colour: false);
 
         private static Bitmap Render(int size, bool colour)
         {

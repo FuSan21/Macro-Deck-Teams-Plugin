@@ -32,7 +32,19 @@ only report on but never change.
 
 1. Install the plugin and restart Macro Deck.
 2. Open the plugin configuration and tick **Allow Teams accessibility activation**.
-3. Join a call. The Teams icon in the Macro Deck toolbar turns purple when a call is detected.
+3. Join a call. Hover the Teams icon in the Macro Deck toolbar to see whether a call was
+   detected.
+
+## Turning it on and off
+
+The plugin configuration has an **Enable Teams integration** switch. Turning it off stops the
+watcher, clears the variables and leaves Teams alone — no need to uninstall.
+
+The toolbar icon shows that state at a glance: **full colour while enabled, grey while off**.
+Whether you are currently in a call is reported in the icon's tooltip instead, since being
+accidentally switched off is the more important thing to be able to spot.
+
+Click the toolbar icon to open the configuration.
 
 ### Why step 2 is needed
 

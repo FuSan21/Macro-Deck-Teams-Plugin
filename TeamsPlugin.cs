@@ -72,12 +72,31 @@ namespace FuSan21.MacroDeck.Teams
                     MacroDeck_OnMainWindowLoad(SuchByte.MacroDeck.MacroDeck.MainWindow, EventArgs.Empty);
                 }
 
-                TeamsHelper.Start(configuration);
+                ApplyEnabledState();
             }
             catch (Exception ex)
             {
                 PluginInstance.Logger.Error("Unexpected Exception:\n{0}", ex);
             }
+        }
+
+        /// <summary>
+        /// Starts or stops the watcher to match the configured state. Safe to call
+        /// repeatedly — the configurator uses it when the setting is toggled.
+        /// </summary>
+        public void ApplyEnabledState()
+        {
+            if (configuration != null && configuration.Enabled)
+            {
+                TeamsHelper.Start(configuration);
+            }
+            else
+            {
+                PluginInstance.Logger.Info("Teams integration is disabled");
+                TeamsHelper.Stop();
+            }
+
+            UpdateStatusButton();
         }
 
         #region Variables
@@ -284,14 +303,25 @@ namespace FuSan21.MacroDeck.Teams
 
                 mainWindow.BeginInvoke(new Action(() =>
                 {
-                    var available = TeamsHelper.IsAvailable;
-                    statusButton.BackgroundImage = available ? Icons.Connected : Icons.Disconnected;
+                    // The icon reports whether the integration is switched on; call state
+                    // goes in the tooltip, since "off" is the more important thing to spot.
+                    var enabled = configuration != null && configuration.Enabled;
+                    statusButton.BackgroundImage = enabled ? Icons.Enabled : Icons.Disabled;
 
-                    var tooltip = available ? "Teams — in a call" : "Teams — no call detected";
-                    if (!string.IsNullOrWhiteSpace(TeamsHelper.LastError))
+                    string tooltip;
+                    if (!enabled)
                     {
-                        tooltip += $" — {TeamsHelper.LastError}";
+                        tooltip = "Teams — disabled";
                     }
+                    else
+                    {
+                        tooltip = TeamsHelper.IsAvailable ? "Teams — in a call" : "Teams — no call detected";
+                        if (!string.IsNullOrWhiteSpace(TeamsHelper.LastError))
+                        {
+                            tooltip += $" — {TeamsHelper.LastError}";
+                        }
+                    }
+
                     statusToolTip.SetToolTip(statusButton, tooltip);
                 }));
             }

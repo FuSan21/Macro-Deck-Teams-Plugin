@@ -9,6 +9,12 @@ namespace FuSan21.MacroDeck.Teams
         private readonly TeamsPlugin _plugin;
 
         /// <summary>
+        /// Whether the integration runs at all. Turning it off stops the watcher, clears
+        /// the variables and leaves Teams alone, without having to uninstall the plugin.
+        /// </summary>
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>
         /// Whether the plugin may briefly raise the system "screen reader present" flag so
         /// Teams' WebView2 builds an accessibility tree. Without it Teams exposes no
         /// controls at all, but it is a system-wide flag while set, so it stays opt-in.
@@ -51,6 +57,7 @@ namespace FuSan21.MacroDeck.Teams
                     return;
                 }
 
+                Enabled = config.Enabled;
                 ActivateAccessibility = config.ActivateAccessibility;
                 Labels = config.Labels ?? new StateLabels();
             }

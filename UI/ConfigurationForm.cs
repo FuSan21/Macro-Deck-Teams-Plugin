@@ -9,81 +9,111 @@ namespace FuSan21.MacroDeck.Teams.UI
     {
         private readonly Configuration _config;
 
+        /// <summary>
+        /// Wrap width for the wordy labels. Everything else sizes to content, so this is
+        /// effectively what sets the dialog's width.
+        /// </summary>
+        private const int TextWidth = 430;
+
+        private readonly FlowLayoutPanel _layout;
+
         private readonly Label _status = new Label { AutoSize = true };
-        private readonly Label _error = new Label { AutoSize = true, MaximumSize = new Size(400, 0), ForeColor = Color.OrangeRed };
-        private readonly Label _calibration = new Label { AutoSize = true, MaximumSize = new Size(400, 0) };
+        private readonly Label _error = new Label { AutoSize = true, MaximumSize = new Size(TextWidth, 0), ForeColor = Color.OrangeRed };
+        private readonly Label _calibration = new Label { AutoSize = true, MaximumSize = new Size(TextWidth, 0) };
         private readonly CheckBox _activate = new CheckBox { Text = "Allow Teams accessibility activation", AutoSize = true };
+        private readonly CheckBox _enabled = new CheckBox { Text = "Enable Teams integration", AutoSize = true };
 
         public ConfigurationForm(Configuration config)
         {
             _config = config;
 
             Text = "Teams Plugin";
-            Width = 470;
-            Height = 480;
             StartPosition = FormStartPosition.CenterParent;
 
+            // Sized from its content rather than hardcoded, so the dialog stays correct
+            // across DPI scaling and however long the status and calibration text turns out.
             var layout = new FlowLayoutPanel
             {
-                Dock = DockStyle.Fill,
+                Location = new Point(0, 0),
                 FlowDirection = FlowDirection.TopDown,
                 WrapContents = false,
                 Padding = new Padding(16),
-                AutoScroll = true
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink
             };
+            _layout = layout;
 
+            // Kept deliberately short — the reasoning behind these settings lives in the
+            // README rather than in a dialog people read once.
             layout.Controls.Add(_status);
             layout.Controls.Add(_error);
             layout.Controls.Add(Spacer());
 
+            layout.Controls.Add(_enabled);
             layout.Controls.Add(_activate);
-            layout.Controls.Add(new Label
-            {
-                AutoSize = true,
-                MaximumSize = new Size(400, 0),
-                ForeColor = Color.Gray,
-                Text = "Teams is built on a browser engine that only exposes its controls once it " +
-                       "believes assistive software is running. To trigger that, the plugin briefly " +
-                       "sets the Windows \"screen reader present\" flag and then puts it straight back. " +
-                       "The flag is system-wide for the moment it is set, which is why this is opt-in. " +
-                       "It only needs doing once each time Teams starts."
-            });
+            layout.Controls.Add(Hint("Required — Teams only reveals its controls to assistive software."));
             layout.Controls.Add(Spacer());
 
-            layout.Controls.Add(new Label { Text = "Language calibration", AutoSize = true, Font = new Font(Font, FontStyle.Bold) });
-            layout.Controls.Add(new Label
-            {
-                AutoSize = true,
-                MaximumSize = new Size(400, 0),
-                ForeColor = Color.Gray,
-                Text = "Teams reports mute and camera state only through its button labels, which are " +
-                       "translated. English is built in. On any other language, join a call, make sure " +
-                       "you are UNMUTED with your camera OFF and your hand DOWN, then press Calibrate."
-            });
             layout.Controls.Add(_calibration);
+            layout.Controls.Add(Hint("Calibrate only if Teams is not in English. Do it in a call, unmuted, camera off."));
 
-            var calibrate = new ButtonPrimary { Text = "Calibrate from current state", AutoSize = true };
+            var buttons = new FlowLayoutPanel
+            {
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                AutoSize = true,
+                Margin = new Padding(0, 6, 0, 0)
+            };
+
+            var calibrate = new ButtonPrimary { Text = "Calibrate", AutoSize = true };
             calibrate.Click += Calibrate_Click;
-            layout.Controls.Add(calibrate);
+            buttons.Controls.Add(calibrate);
 
-            var reset = new ButtonPrimary { Text = "Reset to English", AutoSize = true };
+            var reset = new ButtonPrimary { Text = "Reset", AutoSize = true };
             reset.Click += Reset_Click;
-            layout.Controls.Add(reset);
-            layout.Controls.Add(Spacer());
+            buttons.Controls.Add(reset);
 
             var save = new ButtonPrimary { Text = "Save", AutoSize = true };
             save.Click += Save_Click;
-            layout.Controls.Add(save);
+            buttons.Controls.Add(save);
 
+            layout.Controls.Add(buttons);
             Controls.Add(layout);
 
+            _enabled.Checked = _config?.Enabled ?? true;
             _activate.Checked = _config?.ActivateAccessibility ?? false;
+            _enabled.CheckedChanged += (s, e) => UpdateStatus();
 
             TeamsHelper.AvailabilityChanged += TeamsHelper_AvailabilityChanged;
             UpdateStatus();
+            FitToContent();
         }
 
-        private static Control Spacer() => new Label { Height = 10, Width = 1 };
+        /// <summary>
+        /// Matches the window to whatever the layout actually needs. Called again after
+        /// status text changes, since the error line appears and disappears.
+        /// </summary>
+        private void FitToContent()
+        {
+            if (IsDisposed || _layout == null)
+            {
+                return;
+            }
+
+            var preferred = _layout.PreferredSize;
+            ClientSize = new Size(preferred.Width + Padding.Horizontal, preferred.Height + Padding.Vertical);
+        }
+
+        private static Control Spacer() => new Label { Height = 8, Width = 1 };
+
+        private static Label Hint(string text) => new Label
+        {
+            Text = text,
+            AutoSize = true,
+            MaximumSize = new Size(TextWidth - 20, 0),
+            ForeColor = Color.Gray,
+            Margin = new Padding(20, 0, 0, 4)
+        };
 
         private void TeamsHelper_AvailabilityChanged(object sender, EventArgs e) => UpdateStatus();
 
@@ -96,9 +126,16 @@ namespace FuSan21.MacroDeck.Teams.UI
 
             BeginInvoke(new Action(() =>
             {
-                _status.Text = TeamsHelper.IsAvailable
-                    ? "Status: in a Teams call — controls detected"
-                    : "Status: no Teams call detected";
+                // Reflect the checkbox rather than the saved value, so the dialog stays
+                // honest between ticking the box and pressing Save.
+                var enabled = _enabled.Checked;
+                _activate.Enabled = enabled;
+
+                _status.Text = !enabled
+                    ? "Status: disabled"
+                    : TeamsHelper.IsAvailable
+                        ? "Status: in a Teams call — controls detected"
+                        : "Status: no Teams call detected";
 
                 var error = TeamsHelper.LastError;
                 _error.Visible = !string.IsNullOrWhiteSpace(error);
@@ -106,8 +143,11 @@ namespace FuSan21.MacroDeck.Teams.UI
 
                 var labels = _config?.Labels;
                 _calibration.Text = labels == null || labels.IsDefault
-                    ? "Using built-in English labels."
-                    : $"Calibrated: mic \"{labels.MicUnmuted}\", camera \"{labels.VideoOff}\", hand \"{labels.HandLowered}\".";
+                    ? "Language: English (built in)"
+                    : $"Language: calibrated (\"{labels.MicUnmuted}\")";
+
+                // The error line toggles visibility, so the window has to re-fit.
+                FitToContent();
             }));
         }
 
@@ -120,6 +160,12 @@ namespace FuSan21.MacroDeck.Teams.UI
         {
             if (_config == null)
             {
+                return;
+            }
+
+            if (!_config.Enabled)
+            {
+                Notify("Enable the Teams integration and press Save first, then calibrate.");
                 return;
             }
 
@@ -152,7 +198,7 @@ namespace FuSan21.MacroDeck.Teams.UI
             _config.Save();
 
             UpdateStatus();
-            Notify($"Calibrated.\n\nMicrophone (live): \"{mic}\"\nCamera (off): \"{video}\"");
+            Notify($"Calibrated.\n\nMic: \"{mic}\"\nCamera: \"{video}\"");
         }
 
         private static void Notify(string message)
@@ -180,9 +226,12 @@ namespace FuSan21.MacroDeck.Teams.UI
                 return;
             }
 
+            _config.Enabled = _enabled.Checked;
             _config.ActivateAccessibility = _activate.Checked;
             _config.Save();
-            TeamsHelper.Start(_config);
+
+            // Starts or stops the watcher and refreshes the toolbar icon to match.
+            PluginInstance.Plugin?.ApplyEnabledState();
             UpdateStatus();
         }
 
