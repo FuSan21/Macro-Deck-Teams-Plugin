@@ -26,13 +26,13 @@ internal static class CallStatusView
 		=> new UiResponsive
 		{
 			Key = "call",
-			Default = Layout("tile", UiComponentDirections.Vertical, state, icons, padding, timeSize: 0.24, iconSize: 0.24),
+			Default = Layout("tile", UiComponentDirections.Vertical, state, icons, padding, timeSize: 0.24, iconSize: 0.38),
 			Variants =
 			[
 				new UiResponsiveVariant
 				{
 					MinAspect = 1.5,
-					Content = Layout("wide", UiComponentDirections.Horizontal, state, icons, padding, timeSize: 0.34, iconSize: 0.3)
+					Content = Layout("wide", UiComponentDirections.Horizontal, state, icons, padding, timeSize: 0.34, iconSize: 0.48)
 				}
 			]
 		};
@@ -45,7 +45,8 @@ internal static class CallStatusView
 			Direction = direction,
 			Justify = UiComponentJustify.Center,
 			Align = UiComponentAlignments.Center,
-			Gap = 0.1,
+			// The icons bring their own margin.
+			Gap = icons == CallIcons.None ? 0.1 : 0.02,
 			Padding = padding,
 			Children =
 			[
@@ -93,7 +94,7 @@ internal static class CallStatusView
 						Direction = icons == CallIcons.None ? UiComponentDirections.Vertical : UiComponentDirections.Horizontal,
 						Justify = UiComponentJustify.Center,
 						Align = UiComponentAlignments.Center,
-						Gap = icons == CallIcons.None ? 0.04 : 0.14,
+						Gap = icons == CallIcons.None ? 0.04 : 0,
 						Children =
 						[
 							Control("microphone", () => !state.Value.IsMuted, icons.Microphone, icons.MicrophoneOff,

@@ -1,4 +1,4 @@
-"""Builds the bundled "call" icon pack from the unmodified Lucide SVGs in assets/lucide.
+"""Builds the bundled "call" icon pack from the Lucide SVGs in assets/lucide.
 
 A headless Edge or Chrome draws every icon on one transparent sheet, and ffmpeg cuts it into lossless WebP
 masters, the format Macro Deck stores. Ids and timestamps are fixed, so the same input gives the same pack.
@@ -16,6 +16,8 @@ import uuid
 import zipfile
 
 SIZE = 256
+# Macro Deck draws an icon across the whole button, so the margin has to be part of the image.
+MARGIN = 52
 LUCIDE_VERSION = "1.96.0"
 STAMP = "2026-12-25T00:00:00Z"
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://github.com/FuSan21/Macro-Deck-Teams-Plugin/icon-pack/call")
@@ -29,7 +31,7 @@ def render_sheet(browser, svgs, workdir):
     page = workdir / "sheet.html"
     page.write_text(
         "<!doctype html><style>html,body{margin:0;background:transparent;overflow:hidden}div{display:flex}"
-        f"svg{{display:block;flex:none;width:{SIZE}px;height:{SIZE}px}}</style>" + rows, encoding="utf-8")
+        f"svg{{display:block;flex:none;box-sizing:border-box;width:{SIZE}px;height:{SIZE}px;padding:{MARGIN}px}}</style>" + rows, encoding="utf-8")
     sheet = workdir / "sheet.png"
     subprocess.run(
         [browser, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
