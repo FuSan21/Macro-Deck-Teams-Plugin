@@ -78,6 +78,10 @@ internal sealed class CallController(
 		TeamsCall call, string controlId, CancellationToken cancellationToken)
 		=> FailureOf(await automation.PressInReactionMenuAsync(call.CurrentWindow, controlId, cancellationToken).ConfigureAwait(false));
 
+	/// <inheritdoc cref="PressAsync" />
+	public async Task<ActionResult?> LeaveAsync(TeamsCall call, CancellationToken cancellationToken)
+		=> FailureOf(await automation.LeaveAsync(call.CurrentWindow, cancellationToken).ConfigureAwait(false));
+
 	public Task ShowAsync(TeamsCall call, CancellationToken cancellationToken)
 		=> automation.ShowWindowAsync(call.MainWindow ?? call.CurrentWindow, cancellationToken);
 
@@ -128,6 +132,7 @@ internal sealed class CallController(
 		PressOutcome.Pressed => null,
 		PressOutcome.Disabled => throw new ButtonDisabledException(),
 		PressOutcome.MenuOpen => ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ToolbarCovered()),
+		PressOutcome.Unanswered => ActionResult.Failed(ActionErrorCodes.ProviderError, Strings.Errors.LeaveUnanswered()),
 		_ => ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ButtonMissing())
 	};
 

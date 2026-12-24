@@ -18,7 +18,10 @@ internal enum PressOutcome
 	Disabled,
 
 	/// <summary>The reaction menu, or something that looks like it, is already open. Nothing was pressed.</summary>
-	MenuOpen
+	MenuOpen,
+
+	/// <summary>Teams shows a question that was not recognized. It is left open for the user.</summary>
+	Unanswered
 }
 
 /// <summary>The boundary to the Teams window. Every member throws <see cref="TeamsAutomationException" /> on failure.</summary>
@@ -31,6 +34,9 @@ internal interface ITeamsAutomation
 
 	/// <summary>Opens the reaction menu, presses a button in it and closes the menu again.</summary>
 	Task<PressOutcome> PressInReactionMenuAsync(nint window, string controlId, CancellationToken cancellationToken);
+
+	/// <summary>Presses Leave, and Leave again when Teams asks for a confirmation.</summary>
+	Task<PressOutcome> LeaveAsync(nint window, CancellationToken cancellationToken);
 
 	/// <summary>Restores the window and asks Windows to focus it, which Windows may refuse.</summary>
 	Task ShowWindowAsync(nint window, CancellationToken cancellationToken);

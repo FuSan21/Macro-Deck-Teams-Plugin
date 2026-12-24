@@ -143,17 +143,38 @@ public sealed class ActionTests : PluginFixture
 		Assert.That(Teams.IsSharing, Is.False);
 	}
 
-	[Test]
-	public async Task Leaving_while_sharing_stops_the_share_first()
+	[TestCase(false, false)]
+	[TestCase(true, false)]
+	[TestCase(false, true)]
+	public async Task Leaving_works_while_sharing_and_with_a_confirmation(bool isSharing, bool asks)
 	{
-		Teams.IsSharing = true;
+		(Teams.IsSharing, Teams.AsksBeforeLeaving) = (isSharing, asks);
 		await StartAsync();
 
 		var result = await ExecuteAsync("leave-call");
 
 		Assert.That(result.Status, Is.EqualTo("Succeeded"));
-		Assert.That(Teams.Presses, Is.EqualTo(new[] { "share-button:Expand", "hangup-button:Invoke" }));
-		Assert.That(Teams.IsInCall, Is.False);
+		Assert.That(Teams.Presses, Is.EqualTo(new[] { "hangup-button:Leave" }));
+	}
+
+	[Test]
+	public async Task An_unknown_question_when_leaving_is_reported()
+	{
+		Teams.AsksUnknownQuestion = true;
+		await StartAsync();
+
+		await AssertFailsAsync("leave-call", null, ActionErrorCodes.ProviderError);
+	}
+
+	[Test]
+	public async Task A_confirmation_for_leaving_is_not_taken_for_a_share()
+	{
+		Teams.AsksBeforeLeaving = true;
+		await StartAsync();
+
+		await AssertSucceedsAsync("screen-share", "stop", "not-sharing");
+
+		Assert.That(Teams.Presses, Is.Empty);
 	}
 
 	[TestCase("microphone", "mute")]
@@ -309,12 +330,11 @@ public sealed class ActionTests : PluginFixture
 
 	[TestCase("screen-share", "stop")]
 	[TestCase("screen-share", "toggle")]
-	[TestCase("leave-call", null)]
-	public async Task Unknown_sharing_presses_nothing(string action, string? mode)
+	public async Task Unknown_sharing_presses_nothing(string action, string mode)
 	{
 		await StartAsync();
 		Teams.Override = Readings.Of(Readings.MeetingWindow()
-			.With(TeamsControls.Leave, new ControlReading("Leave", "", false, null)));
+			.With(TeamsControls.Share, Readings.Expandable("Share")));
 
 		await AssertFailsAsync(action, mode, ActionErrorCodes.ProviderError);
 

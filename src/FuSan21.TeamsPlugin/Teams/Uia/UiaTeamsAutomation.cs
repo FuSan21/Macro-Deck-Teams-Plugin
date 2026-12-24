@@ -39,6 +39,9 @@ internal sealed class UiaTeamsAutomation(ILogger logger) : ITeamsAutomation, IDi
 	public Task<PressOutcome> PressInReactionMenuAsync(nint window, string controlId, CancellationToken cancellationToken)
 		=> RunAsync($"Pressing '{controlId}' in the reaction menu failed.", () => PressInMenu(window, controlId), cancellationToken);
 
+	public Task<PressOutcome> LeaveAsync(nint window, CancellationToken cancellationToken)
+		=> RunAsync("Leaving the call failed.", () => Leave(window), cancellationToken);
+
 	public Task ShowWindowAsync(nint window, CancellationToken cancellationToken)
 		=> RunAsync("Showing the call window failed.", () =>
 		{
@@ -156,6 +159,50 @@ internal sealed class UiaTeamsAutomation(ILogger logger) : ITeamsAutomation, IDi
 		try
 		{
 			return kind == PressKind.Invoke ? Invoke(com, element) : SetExpanded(com, element, kind == PressKind.Expand);
+		}
+		catch (COMException exception) when (exception.HResult == ElementNotEnabled)
+		{
+			return PressOutcome.Disabled;
+		}
+	}
+
+	private PressOutcome Leave(nint window)
+	{
+		using var com = new ComScope();
+		if (PageOf(com, window) is not { } root || Find(com, root, TeamsControls.Leave) is not { } button)
+		{
+			return PressOutcome.Missing;
+		}
+
+		try
+		{
+			if (Invoke(com, button) == PressOutcome.Pressed)
+			{
+				return PressOutcome.Pressed;
+			}
+
+			// The buttons of the confirmation have no ids. The one that leaves carries the text of the Leave button.
+			var automation = EnsureAutomation();
+			var condition = com.Add(automation.CreateAndConditionFromArray(
+			[
+				com.Add(automation.CreatePropertyCondition(UIA_PropertyIds.UIA_ControlTypePropertyId, UIA_ControlTypeIds.UIA_ButtonControlTypeId)),
+				com.Add(automation.CreatePropertyCondition(UIA_PropertyIds.UIA_IsInvokePatternAvailablePropertyId, true)),
+				com.Add(automation.CreatePropertyCondition(UIA_PropertyIds.UIA_NamePropertyId, button.CurrentName))
+			]));
+			IUIAutomationElementArray FindAnswers() => com.Add(root.FindAll(TreeScope.TreeScope_Descendants, condition));
+			if (FindAnswers().Length > 0)
+			{
+				return PressOutcome.MenuOpen;
+			}
+
+			if (SetExpanded(com, button, expanded: true) != PressOutcome.Pressed)
+			{
+				return PressOutcome.Missing;
+			}
+
+			IUIAutomationElementArray? answers = null;
+			WaitUntil(() => (answers = FindAnswers()).Length > 0, _menuTimeout);
+			return answers is { Length: 1 } ? Invoke(com, com.Add(answers.GetElement(0))) : PressOutcome.Unanswered;
 		}
 		catch (COMException exception) when (exception.HResult == ElementNotEnabled)
 		{

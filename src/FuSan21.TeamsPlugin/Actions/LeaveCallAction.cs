@@ -25,24 +25,11 @@ internal sealed class LeaveCallAction(CallController calls) : CallAction(calls)
 
 	protected override Task<ActionResult> ExecuteAsync(
 		IReadOnlyDictionary<string, object> parameters, CancellationToken cancellationToken)
-		=> Calls.RunAsync(async (state, call) =>
+		=> Calls.RunAsync(async (_, call) =>
 		{
-			if (state.Snapshot.IsSharing is null)
-			{
-				return ScreenShareAction.SharingUnknown();
-			}
-
-			// While sharing, Leave only opens a confirmation whose buttons cannot be told apart in every language.
-			if (state.Snapshot.IsSharing == true
-				&& await ScreenShareAction.StopAsync(Calls, call, cancellationToken).ConfigureAwait(false) is { } failure)
+			if (await Calls.LeaveAsync(call, cancellationToken).ConfigureAwait(false) is { } failure)
 			{
 				return failure;
-			}
-
-			if (await Calls.PressAsync(call, TeamsControls.Leave, PressKind.Invoke, cancellationToken).ConfigureAwait(false)
-				is { } notPressed)
-			{
-				return notPressed;
 			}
 
 			var left = await Calls

@@ -23,6 +23,12 @@ internal sealed class FakeTeams : ITeamsAutomation
 
 	public bool IsSharing { get; set; }
 
+	/// <summary>The user's Teams setting to confirm every leave.</summary>
+	public bool AsksBeforeLeaving { get; set; }
+
+	/// <summary>Teams asks something else than expected when leaving.</summary>
+	public bool AsksUnknownQuestion { get; set; }
+
 	public bool IsChatOpen { get; set; }
 
 	public bool IsPeopleOpen { get; set; }
@@ -96,6 +102,21 @@ internal sealed class FakeTeams : ITeamsAutomation
 		}
 	}
 
+	public Task<PressOutcome> LeaveAsync(nint window, CancellationToken cancellationToken)
+	{
+		lock (_gate)
+		{
+			if (HasDisabledButtons || AsksUnknownQuestion)
+			{
+				return Task.FromResult(HasDisabledButtons ? PressOutcome.Disabled : PressOutcome.Unanswered);
+			}
+
+			var outcome = Press(TeamsControls.Leave, "Leave");
+			OnPressed?.Invoke();
+			return Task.FromResult(outcome);
+		}
+	}
+
 	public Task ShowWindowAsync(nint window, CancellationToken cancellationToken)
 	{
 		Presses.Add("Show");
@@ -140,7 +161,7 @@ internal sealed class FakeTeams : ITeamsAutomation
 				_pickerOpen = true;
 				break;
 			case TeamsControls.Leave:
-				IsInCall = false;
+				(IsInCall, IsSharing) = (false, false);
 				break;
 		}
 
@@ -169,6 +190,7 @@ internal sealed class FakeTeams : ITeamsAutomation
 			camera: Text(IsCameraOn, "Turn camera off", "Turn camera on", "Kamera ausschalten", "Kamera einschalten"),
 			hand: Text(IsHandRaised, Readings.HandUp, Readings.HandDown, "Hand ist oben", "Hand ist unten"),
 			sharing: IsSharing,
+			asksBeforeLeaving: AsksBeforeLeaving,
 			chatOpen: IsChatOpen,
 			peopleOpen: IsPeopleOpen);
 		if (IsHandPinned)

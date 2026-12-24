@@ -80,7 +80,7 @@
     <value>Leave call</value>
   </data>
   <data name="Actions.LeaveCall.Description" xml:space="preserve">
-    <value>Leaves the current Teams call. A running share is stopped first.</value>
+    <value>Leaves the current Teams call, also while sharing.</value>
   </data>
   <data name="Modes.Label" xml:space="preserve">
     <value>Mode</value>
@@ -153,6 +153,9 @@
   </data>
   <data name="Errors.ButtonDisabled" xml:space="preserve">
     <value>Teams has turned this button off. The organizer may not allow it, or no device is connected.</value>
+  </data>
+  <data name="Errors.LeaveUnanswered" xml:space="preserve">
+    <value>Teams asks whether you want to leave. Answer in Teams.</value>
   </data>
   <data name="Errors.NotConfirmed" xml:space="preserve">
     <value>Teams did not confirm the change in time.</value>

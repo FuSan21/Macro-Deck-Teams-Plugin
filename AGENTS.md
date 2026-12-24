@@ -38,6 +38,7 @@ These come from live tests. Repeat the test before changing one.
   the whole toolbar while they are open.
 - The reaction menu does not close itself. Take its ExpandCollapse pattern before opening it and collapse
   through that; once it is open the menu button is gone from the tree.
+- Leave opening a confirmation does not mean that something is shared: users can turn that on for every call.
 - `share-button` uses Expand both to open the picker and to stop a share. Check the sharing state first.
 - The picker does not always cover the toolbar. `share-button` being expanded also means that it is open.
 - Teams ignores a hand press that follows the previous one too soon, so `RaiseHandAction` spaces them out.

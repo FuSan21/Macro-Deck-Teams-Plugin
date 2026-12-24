@@ -125,13 +125,7 @@ internal static partial class TeamsStateReader
 			IsMuted = isMuted,
 			IsCameraOn = window.Controls.TryGetValue(TeamsControls.Camera, out var camera) ? labels.Camera.Read(camera.Name) : null,
 			IsHandRaised = HandText(window) is { } handText ? labels.Hand.Read(handText) : null,
-			// While sharing, Leave asks for confirmation and turns from a plain button into an expandable one.
-			IsSharing = window.Controls[TeamsControls.Leave] switch
-			{
-				{ Expanded: not null } => true,
-				{ CanInvoke: true } => false,
-				_ => null
-			},
+			IsSharing = ReadSharing(window),
 			IsChatOpen = window.Controls.GetValueOrDefault(TeamsControls.Chat)?.Expanded,
 			IsPeopleOpen = window.Controls.GetValueOrDefault(TeamsControls.People)?.Expanded,
 			Buttons = ReadButtons(window),
@@ -148,6 +142,18 @@ internal static partial class TeamsStateReader
 			UnknownLabelSince = unknownSince
 		}, isNew ? new CallEvent(CallEventKind.Started) : null);
 	}
+
+	/// <summary>
+	/// In every language, the share button has a description exactly while nothing is shared. Leave asks for a
+	/// confirmation while sharing, but also always when the user wants that, so it can only support the answer.
+	/// </summary>
+	private static bool? ReadSharing(WindowReading window)
+		=> window.Controls.GetValueOrDefault(TeamsControls.Share) switch
+		{
+			null => null,
+			{ Description.Length: > 0 } => false,
+			_ => window.Controls[TeamsControls.Leave].Expanded is not null ? true : null
+		};
 
 	private static CallButtons ReadButtons(WindowReading window)
 	{

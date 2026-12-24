@@ -30,7 +30,7 @@ No account, sign-in or API key is needed. Install the plugin, join a call and ad
 | Screen sharing | Stop sharing or open the Teams picker, Stop sharing |
 | Chat panel, People panel | Toggle, Open, Close |
 | Send reaction | Like, Love, Applause, Laugh, Surprised |
-| Leave call | Stops a running share first |
+| Leave call | Also while sharing, and when Teams is set to ask for confirmation |
 
 Every action can drive the state and the icon of its button. In the button editor, use the action as the state
 provider, and as the icon provider if you want the matching icon.

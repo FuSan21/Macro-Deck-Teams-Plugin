@@ -25,6 +25,7 @@ internal static class Readings
 		string hand = HandDown,
 		string timer = "Elapsed time --:--",
 		bool sharing = false,
+		bool asksBeforeLeaving = false,
 		bool chatOpen = false,
 		bool peopleOpen = false)
 		=> Window(handle,
@@ -36,7 +37,7 @@ internal static class Readings
 			(TeamsControls.ReactionMenu, Expandable("React", hand)),
 			(TeamsControls.Chat, Expandable("Chat", "Show conversation. Has context menu", chatOpen)),
 			(TeamsControls.People, Expandable("People", "Show participants. Has context menu", peopleOpen)),
-			(TeamsControls.Leave, sharing ? Expandable("Leave") : Button("Leave")));
+			(TeamsControls.Leave, sharing || asksBeforeLeaving ? Expandable("Leave") : Button("Leave")));
 
 	public static WindowReading CompactWindow(string microphone = "Unmute mic", string hand = "Raise your hand")
 		=> Window(Compact,

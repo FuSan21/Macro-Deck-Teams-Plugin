@@ -61,15 +61,21 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 		bool? wantsStop = mode == StopMode ? true : null;
 		return Calls.RunAsync(async (state, call) =>
 		{
+			if (!state.Snapshot.Buttons.HasFlag(CallButtons.Share))
+			{
+				return ButtonMissing();
+			}
+
+			// The button starts and stops, so it is never pressed without knowing which of the two it would do.
 			if (state.Snapshot.IsSharing is not { } isSharing)
 			{
-				return SharingUnknown();
+				return ActionResult.Failed(ActionErrorCodes.ProviderError, Strings.Errors.TeamsFailed());
 			}
 
 			wantsStop ??= isSharing;
 			return (wantsStop.Value, isSharing) switch
 			{
-				(true, true) => await StopAsync(Calls, call, cancellationToken).ConfigureAwait(false)
+				(true, true) => await StopAsync(call, cancellationToken).ConfigureAwait(false)
 					?? ActionResult.Success(NotSharingState),
 				(true, false) => ActionResult.Success(NotSharingState),
 				(false, true) => ActionResult.Success(SharingState),
@@ -79,33 +85,23 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 	}
 
 	/// <summary>Stops the running share. Returns the failure, or null when it stopped.</summary>
-	public static async Task<ActionResult?> StopAsync(
-		CallController calls, TeamsCall call, CancellationToken cancellationToken)
+	private async Task<ActionResult?> StopAsync(TeamsCall call, CancellationToken cancellationToken)
 	{
 		// The same press opens the picker when nothing is shared, so callers check the state first.
-		if (await calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false)
+		if (await Calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false)
 			is { } failure)
 		{
 			return failure;
 		}
 
-		var stopped = await calls
+		var stopped = await Calls
 			.ConfirmAsync(next => next.Snapshot is { IsControllable: true, IsSharing: false }, _confirmLimit, cancellationToken)
 			.ConfigureAwait(false);
 		return stopped is null ? NotConfirmed() : null;
 	}
 
-	/// <summary>The share button starts and stops, so it is never pressed without knowing which of the two it would do.</summary>
-	public static ActionResult SharingUnknown()
-		=> ActionResult.Failed(ActionErrorCodes.ProviderError, Strings.Errors.TeamsFailed());
-
 	private async Task<ActionResult> OpenPickerAsync(TeamsState state, TeamsCall call, CancellationToken cancellationToken)
 	{
-		if (!state.Snapshot.Buttons.HasFlag(CallButtons.Share))
-		{
-			return ButtonMissing();
-		}
-
 		if (state.IsPickerOpen)
 		{
 			return ActionResult.Success();
