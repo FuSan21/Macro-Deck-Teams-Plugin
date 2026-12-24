@@ -12,6 +12,9 @@ internal sealed class TeamsWatcher : IAsyncDisposable
 	private static readonly TimeSpan _callInterval = TimeSpan.FromMilliseconds(750);
 	private static readonly TimeSpan _idleInterval = TimeSpan.FromSeconds(3);
 
+	// A window that is closing fails once or twice, which is no news.
+	private const int UnreadableReadsBeforeLogging = 5;
+
 	private readonly ITeamsAutomation _automation;
 	private readonly TimeProvider _time;
 	private readonly ILogger _logger;
@@ -196,7 +199,8 @@ internal sealed class TeamsWatcher : IAsyncDisposable
 		}
 
 		var failure = unreadable.Failure ?? "unknown";
-		if (_unreadableWindows.RecordFailure(failure).Kind != FailureEpisodeSignalKind.Quiet)
+		var signal = _unreadableWindows.RecordFailure(failure);
+		if (signal.Kind == FailureEpisodeSignalKind.SummaryDue || signal.ConsecutiveFailures == UnreadableReadsBeforeLogging)
 		{
 			_logger.Warning("A Teams window cannot be read: {Failure}.", failure);
 		}

@@ -87,6 +87,24 @@ public sealed class CapabilityTests : PluginFixture
 	}
 
 	[Test]
+	public async Task A_window_that_stays_unreadable_is_logged_once()
+	{
+		await StartAsync();
+		Teams.Override = Readings.Of(Readings.UnreadableWindow(Readings.Home));
+		await Watcher.StopAsync();
+
+		await Watcher.RefreshAsync(CancellationToken.None);
+		Assert.That(Harness.Logs.AtLeast("warning"), Is.Empty, "a closing window is no news");
+
+		for (var read = 0; read < 10; read++)
+		{
+			await Watcher.RefreshAsync(CancellationToken.None);
+		}
+
+		Assert.That(Harness.Logs.Events.Count(line => line.Message.Contains("cannot be read")), Is.EqualTo(1));
+	}
+
+	[Test]
 	public async Task Polling_survives_a_failure()
 	{
 		await StartAsync();
