@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/solution/">
+    <File Path="AGENTS.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/FuSan21.TeamsPlugin/FuSan21.TeamsPlugin.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FuSan21.TeamsPlugin.Tests/FuSan21.TeamsPlugin.Tests.csproj" />
+  </Folder>
+</Solution>

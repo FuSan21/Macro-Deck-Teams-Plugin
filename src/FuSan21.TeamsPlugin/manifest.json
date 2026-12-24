@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schemas.macro-deck.app/plugin-manifest-v1.schema.json",
+  "manifestVersion": 1,
+  "id": "com.fusan21.microsoft-teams",
+  "name": "Microsoft Teams Plugin",
+  "version": "1.0.0",
+  "description": "Control Microsoft Teams calls from Macro Deck: microphone, camera, raise hand, screen sharing, reactions, chat and people panels, and leave.",
+  "icon": "Assets/icon.svg",
+  "entrypoints": {
+    "win-x64": {
+      "executable": "runtimes/win-x64/FuSan21.TeamsPlugin.dll",
+      "runtime": {
+        "kind": "FrameworkDependent",
+        "dotnetVersion": "10.0"
+      }
+    }
+  },
+  "publisher": {
+    "name": "FuSan21"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/FuSan21/Macro-Deck-Teams-Plugin",
+  "compatibility": {
+    "macroDeck": ">=3.1.0"
+  }
+}
