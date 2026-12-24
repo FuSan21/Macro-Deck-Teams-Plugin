@@ -43,6 +43,10 @@ internal sealed class CallController(
 				{
 					return await action(state, call).ConfigureAwait(false);
 				}
+				catch (StaleReadingException)
+				{
+					// Decide again at once on a new reading.
+				}
 				catch (ButtonDisabledException) when (time.GetUtcNow() < deadline)
 				{
 					await Task.Delay(_confirmInterval, time, cancellationToken).ConfigureAwait(false);
@@ -99,17 +103,22 @@ internal sealed class CallController(
 		}
 	}
 
-	/// <summary>Waits until <paramref name="gap" /> has passed since <paramref name="previous" />, and returns the time then.</summary>
+	/// <summary>
+	/// Returns the current time once <paramref name="gap" /> has passed since <paramref name="previous" />. When it has
+	/// to wait, the action starts over inside <see cref="RunAsync" />, because its reading is out of date by then.
+	/// </summary>
 	public async Task<DateTimeOffset> SpaceOutAsync(
 		DateTimeOffset previous, TimeSpan gap, CancellationToken cancellationToken)
 	{
-		var remaining = previous + gap - time.GetUtcNow();
-		if (remaining > TimeSpan.Zero)
+		var now = time.GetUtcNow();
+		var remaining = previous + gap - now;
+		if (remaining <= TimeSpan.Zero)
 		{
-			await Task.Delay(remaining, time, cancellationToken).ConfigureAwait(false);
+			return now;
 		}
 
-		return time.GetUtcNow();
+		await Task.Delay(remaining, time, cancellationToken).ConfigureAwait(false);
+		throw new StaleReadingException();
 	}
 
 	public void Dispose() => _turn.Dispose();
@@ -132,6 +141,9 @@ internal sealed class CallController(
 			=> ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ControlsHidden()),
 		_ => ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.NotInCall())
 	};
+
+	/// <summary>Nothing was pressed, and the reading the action decided on is too old to press now.</summary>
+	private sealed class StaleReadingException : Exception;
 
 	/// <summary>Nothing was pressed because Teams keeps the button disabled. Ends the current attempt only.</summary>
 	private sealed class ButtonDisabledException : Exception;

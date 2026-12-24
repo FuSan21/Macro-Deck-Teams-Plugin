@@ -255,6 +255,48 @@ public sealed class ActionTests : PluginFixture
 		Assert.That(Teams.IsCameraOn, Is.False);
 	}
 
+	[TestCase(true, "not-sharing")]
+	[TestCase(false, "sharing")]
+	public async Task A_busy_share_button_is_not_used_for_the_opposite(bool isSharing, string state)
+	{
+		Teams.IsSharing = isSharing;
+		await StartAsync();
+		Teams.HasDisabledButtons = true;
+		Teams.OnDisabledPress = () => (Teams.IsSharing, Teams.HasDisabledButtons) = (!isSharing, false);
+
+		await AssertSucceedsAsync("screen-share", "toggle", state);
+
+		Assert.That(Teams.Presses, Has.None.StartsWith(TeamsControls.Share));
+	}
+
+	[Test]
+	public async Task A_toggle_that_loses_sight_of_the_state_stops_pressing()
+	{
+		Teams.IsCameraOn = true;
+		await StartAsync();
+		Teams.HasDisabledButtons = true;
+		Teams.OnDisabledPress = () => (Teams.IsCameraOn, Teams.IsGerman, Teams.HasDisabledButtons) = (false, true, false);
+
+		await AssertFailsAsync("camera", "toggle", ActionErrorCodes.NotConfigured);
+
+		Assert.That(Teams.Presses, Is.Empty);
+	}
+
+	[Test]
+	public async Task A_hand_lowered_in_Teams_during_the_gap_is_not_raised_again()
+	{
+		await StartAsync();
+		await AssertSucceedsAsync("raise-hand", "raise", "raised");
+
+		var lowering = Harness.Actions.ExecuteAsync("raise-hand", new Dictionary<string, object?> { ["mode"] = "lower" });
+		Teams.IsHandRaised = false;
+		var outcome = await PumpAsync(lowering);
+
+		Assert.That(outcome.Succeeded, Is.True);
+		Assert.That(Teams.IsHandRaised, Is.False);
+		Assert.That(Teams.Presses, Has.Count.EqualTo(1));
+	}
+
 	[Test]
 	public async Task An_unreadable_window_is_not_taken_for_a_left_call()
 	{

@@ -57,22 +57,24 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 			return Task.FromResult(ActionResult.Failed(ActionErrorCodes.InvalidParameter, Strings.Errors.InvalidMode()));
 		}
 
+		// Settled by the first attempt, so a retry never does the opposite of what the user saw.
+		bool? wantsStop = mode == StopMode ? true : null;
 		return Calls.RunAsync(async (state, call) =>
 		{
-			if (state.Snapshot.IsSharing == true)
-			{
-				return await StopAsync(Calls, call, cancellationToken).ConfigureAwait(false)
-					?? ActionResult.Success(NotSharingState);
-			}
-
-			if (state.Snapshot.IsSharing is null)
+			if (state.Snapshot.IsSharing is not { } isSharing)
 			{
 				return SharingUnknown();
 			}
 
-			return mode == StopMode
-				? ActionResult.Success(NotSharingState)
-				: await OpenPickerAsync(state, call, cancellationToken).ConfigureAwait(false);
+			wantsStop ??= isSharing;
+			return (wantsStop.Value, isSharing) switch
+			{
+				(true, true) => await StopAsync(Calls, call, cancellationToken).ConfigureAwait(false)
+					?? ActionResult.Success(NotSharingState),
+				(true, false) => ActionResult.Success(NotSharingState),
+				(false, true) => ActionResult.Success(SharingState),
+				(false, false) => await OpenPickerAsync(state, call, cancellationToken).ConfigureAwait(false)
+			};
 		}, cancellationToken);
 	}
 

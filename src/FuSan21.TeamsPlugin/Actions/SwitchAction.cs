@@ -84,7 +84,8 @@ internal abstract class SwitchAction(CallController calls) : CallAction(calls)
 		}
 
 		var current = Read(state.Snapshot);
-		if (current is null && !isToggle)
+		// Once a target is set, a toggle that lost sight of the state may not press either.
+		if (current is null && (!isToggle || target is not null))
 		{
 			return ActionResult.Failed(ActionErrorCodes.NotConfigured, Strings.Errors.StateUnknown());
 		}
@@ -99,7 +100,7 @@ internal abstract class SwitchAction(CallController calls) : CallAction(calls)
 			return failure;
 		}
 
-		if (current is null || target is not { } wanted)
+		if (target is not { } wanted)
 		{
 			return ActionResult.Accepted(Strings.Errors.PressedWithUnknownState());
 		}
