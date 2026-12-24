@@ -77,7 +77,7 @@ internal sealed class PluginIntegration : IPluginIntegration, IVariableProvider,
 	public IConfigFlow CreateConfigFlow() => new CalibrationFlow(_automation);
 
 	public Task InitializeAsync(IWidgetTypeProviderContext context, CancellationToken cancellationToken = default)
-		=> _widget.RegisterAsync(context, cancellationToken);
+		=> CallStatusWidget.RegisterAsync(context, cancellationToken);
 
 	public IReadOnlyList<WidgetTypeDescriptor> GetWidgetTypes() => [CallStatusWidget.Descriptor];
 

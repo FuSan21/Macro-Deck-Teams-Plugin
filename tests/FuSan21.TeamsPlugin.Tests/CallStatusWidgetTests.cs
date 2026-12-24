@@ -1,7 +1,6 @@
 using System.Text.Json;
 using FuSan21.TeamsPlugin.Tests.Teams;
 using FuSan21.TeamsPlugin.Widgets;
-using MacroDeck.Plugin.Testing.Fakes;
 using MacroDeck.Sdk.Ui;
 using MacroDeck.Ui.Model.Surfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,15 +10,16 @@ namespace FuSan21.TeamsPlugin.Tests;
 
 public sealed class CallStatusWidgetTests : PluginFixture
 {
+	private const string Type = "com.fusan21.microsoft-teams::call-status";
+
 	private CallStatusWidget Widget => Harness.Services.GetRequiredService<CallStatusWidget>();
 
 	[Test]
-	public async Task Nothing_is_served_before_registration_or_for_another_type()
+	public async Task A_tile_is_served_even_before_the_registration_call_has_returned()
 	{
 		await StartAsync();
-		Assert.That(await OpenAsync("com.example::call-status"), Is.Null);
 
-		await RegisterAsync();
+		Assert.That(await OpenAsync(Type), Is.Not.Null);
 		Assert.That(await OpenAsync("com.example::other"), Is.Null);
 	}
 
@@ -27,7 +27,7 @@ public sealed class CallStatusWidgetTests : PluginFixture
 	public async Task A_session_follows_the_call_until_it_is_closed()
 	{
 		await StartAsync();
-		var session = (await OpenAsync(await RegisterAsync()))!;
+		var session = (await OpenAsync(Type))!;
 		var changes = 0;
 		session.Changed += (_, _) => Interlocked.Increment(ref changes);
 		session.BuildTree();
@@ -46,28 +46,20 @@ public sealed class CallStatusWidgetTests : PluginFixture
 	public async Task Without_the_icon_pack_the_states_are_shown_in_words()
 	{
 		await StartAsync();
-		var type = await RegisterAsync();
-		Assert.That(await TreeAsync(type), Does.Not.Contain("ui.image"));
+		Assert.That(await TreeAsync(Type), Does.Not.Contain("ui.image"));
 
 		foreach (var icon in new[] { "mic", "mic-off", "video", "video-off" })
 		{
 			Harness.Context.UiResources.AddPluginIcon("call", icon, [1], "image/webp");
 		}
 
-		Assert.That(await TreeAsync(type), Does.Contain("ui.image"));
+		Assert.That(await TreeAsync(Type), Does.Contain("ui.image"));
 	}
 
 	private async Task<string> TreeAsync(string type)
 	{
 		await using var session = (await OpenAsync(type))!;
 		return JsonSerializer.Serialize(session.BuildTree());
-	}
-
-	private async Task<string> RegisterAsync()
-	{
-		var context = new FakeWidgetTypeProviderContext();
-		await Widget.RegisterAsync(context, CancellationToken.None);
-		return (await context.RegisterWidgetTypeAsync(CallStatusWidget.Descriptor)).WidgetTypeId;
 	}
 
 	private Task<IUiSession?> OpenAsync(string widgetType)

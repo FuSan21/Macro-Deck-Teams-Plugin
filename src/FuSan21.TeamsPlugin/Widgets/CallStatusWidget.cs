@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FuSan21.TeamsPlugin.Teams;
 using MacroDeck.Sdk.Ui;
 using MacroDeck.Sdk.Widgets;
@@ -18,7 +19,6 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 	private const string IconPack = "call";
 	private const string LocalId = "call-status";
 
-	private volatile string? _widgetType;
 	private volatile IUiResourceRegistry? _resources;
 
 	public static WidgetTypeDescriptor Descriptor { get; } = new(LocalId, Strings.Widget.Name(), Strings.Widget.Description());
@@ -31,12 +31,12 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 
 	public void UseResources(IUiResourceRegistry resources) => _resources = resources;
 
-	public async Task RegisterAsync(IWidgetTypeProviderContext context, CancellationToken cancellationToken)
-		=> _widgetType = (await context.RegisterWidgetTypeAsync(Descriptor, cancellationToken).ConfigureAwait(false)).WidgetTypeId;
+	public static Task RegisterAsync(IWidgetTypeProviderContext context, CancellationToken cancellationToken)
+		=> context.RegisterWidgetTypeAsync(Descriptor, cancellationToken);
 
 	public async Task<IUiSession?> CreateSessionAsync(UiSessionRequest request, CancellationToken cancellationToken)
 	{
-		if (_widgetType is not { } widgetType || !UiWidgetSurface.IsFor(request.Surface, widgetType))
+		if (!IsOurs(request.Surface))
 		{
 			return null;
 		}
@@ -44,6 +44,16 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 		var icons = await LoadIconsAsync(cancellationToken).ConfigureAwait(false);
 		return new Session(request.Surface, icons, UiWidgetSurface.IsSampleRequested(request.Surface) ? null : watcher, Sample(time.GetUtcNow()));
 	}
+
+	/// <summary>
+	/// Decides by our own local id. Macro Deck can ask for a tile before our registration call has returned the
+	/// qualified one, and a tile that is declined then stays empty.
+	/// </summary>
+	private static bool IsOurs(UiSurface surface)
+		=> surface.Kind is UiSurfaceKinds.Widget or UiSurfaceKinds.Preview
+			&& surface.Attributes.TryGetValue(UiWidgetSurfaceAttributes.WidgetType, out var type)
+			&& type.ValueKind == JsonValueKind.String
+			&& type.GetString()!.EndsWith("::" + LocalId, StringComparison.Ordinal);
 
 	private static TeamsSnapshot Sample(DateTimeOffset now) => new(TeamsStatus.InCall)
 	{
