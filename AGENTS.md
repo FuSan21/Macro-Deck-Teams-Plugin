@@ -7,6 +7,8 @@ This repository is the Microsoft Teams plugin for Macro Deck 3. It controls call
 (`ms-teams.exe`, Windows only) through Windows UI Automation. [README.md](README.md) is the human-facing
 guide; this file is the rule set for changing the code.
 
+Open tasks, with what has and has not been tested, are in [docs/remaining-work.md](docs/remaining-work.md).
+
 ## Orientation
 
 ```
