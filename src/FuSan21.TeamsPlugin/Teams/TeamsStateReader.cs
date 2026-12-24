@@ -24,7 +24,8 @@ internal static partial class TeamsStateReader
 		(TeamsControls.Share, CallButtons.Share),
 		(TeamsControls.Chat, CallButtons.Chat),
 		(TeamsControls.People, CallButtons.People),
-		(TeamsControls.ReactionMenu, CallButtons.Reactions)
+		(TeamsControls.ReactionMenu, CallButtons.Reactions),
+		(TeamsControls.Hand, CallButtons.Hand)
 	];
 
 	private static readonly TimeSpan _timerTolerance = TimeSpan.FromSeconds(2);
@@ -85,7 +86,10 @@ internal static partial class TeamsStateReader
 		return candidates.MaxBy(window => window.HasHeader);
 	}
 
-	/// <summary>The text that tells whether the hand is raised, unless the hand button has a state of its own.</summary>
+	/// <summary>
+	/// The text that tells whether the hand is raised. The reaction button says it only while there is no hand button
+	/// next to it.
+	/// </summary>
 	public static string? HandText(WindowReading window)
 		=> (window.Controls.GetValueOrDefault(TeamsControls.Hand)
 			?? window.Controls.GetValueOrDefault(TeamsControls.ReactionMenu))?.Description;
@@ -122,7 +126,7 @@ internal static partial class TeamsStateReader
 		{
 			IsMuted = isMuted,
 			IsCameraOn = window.Controls.TryGetValue(TeamsControls.Camera, out var camera) ? labels.Camera.Read(camera.Name) : null,
-			IsHandRaised = ReadHand(window, labels),
+			IsHandRaised = HandText(window) is { } handText ? labels.Hand.Read(handText) : null,
 			// While sharing, Leave asks for confirmation and turns from a plain button into an expandable one.
 			IsSharing = !window.Controls[TeamsControls.Leave].CanInvoke,
 			IsChatOpen = window.Controls.GetValueOrDefault(TeamsControls.Chat)?.Expanded,
@@ -154,22 +158,7 @@ internal static partial class TeamsStateReader
 			}
 		}
 
-		return window.Controls.GetValueOrDefault(TeamsControls.Hand) switch
-		{
-			null => buttons,
-			{ Expanded: null } => buttons | CallButtons.Hand,
-			_ => buttons | CallButtons.PinnedHand
-		};
-	}
-
-	private static bool? ReadHand(WindowReading window, TeamsLabels labels)
-	{
-		if (window.Controls.GetValueOrDefault(TeamsControls.Hand)?.Expanded is { } pinned)
-		{
-			return pinned;
-		}
-
-		return HandText(window) is { } text ? labels.Hand.Read(text) : null;
+		return buttons;
 	}
 
 	private static bool IsCovered(TeamsCall call, TeamsReading reading)

@@ -77,15 +77,15 @@ public sealed class ActionTests : PluginFixture
 	}
 
 	[Test]
-	public async Task A_pinned_hand_is_opened_and_closed()
+	public async Task A_pinned_hand_is_pressed_directly()
 	{
 		Teams.IsHandPinned = true;
 		await StartAsync();
 
-		await AssertSucceedsAsync("raise-hand", "toggle", "raised", press: false);
-		await AssertSucceedsAsync("raise-hand", "toggle", "lowered", press: false);
+		await AssertSucceedsAsync("raise-hand", "toggle", "raised");
+		await AssertSucceedsAsync("raise-hand", "toggle", "lowered");
 
-		Assert.That(Teams.Presses[0], Is.EqualTo("raisehands-button:Expand"));
+		Assert.That(Teams.Presses[0], Is.EqualTo("raisehands-button:Invoke"));
 	}
 
 	[TestCase("like", "like-button")]
@@ -275,17 +275,14 @@ public sealed class ActionTests : PluginFixture
 		}
 	}
 
-	private async Task AssertSucceedsAsync(string action, string mode, string state, bool press = true)
+	private async Task AssertSucceedsAsync(string action, string mode, string state)
 	{
 		var result = await ExecuteAsync(action, mode);
 
 		Assert.That(result.Status, Is.EqualTo("Succeeded"), result.ErrorCode);
 		Assert.That(result.ExpectedStateId, Is.EqualTo(state));
-		if (press)
-		{
-			var reported = (await Harness.Actions.GetActionStateAsync(action)).DataAs<ActionStateResult>();
-			Assert.That(reported!.ActiveStateId, Is.EqualTo(state));
-		}
+		var reported = (await Harness.Actions.GetActionStateAsync(action)).DataAs<ActionStateResult>();
+		Assert.That(reported!.ActiveStateId, Is.EqualTo(state));
 	}
 
 	private async Task AssertFailsAsync(string action, string? mode, string code)

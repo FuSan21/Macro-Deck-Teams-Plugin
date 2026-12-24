@@ -73,27 +73,15 @@ internal sealed class RaiseHandAction(CallController calls) : SwitchAction(calls
 	protected override bool? Read(TeamsSnapshot snapshot) => snapshot.IsHandRaised;
 
 	protected override bool HasButton(CallButtons buttons)
-		=> (buttons & (CallButtons.Hand | CallButtons.PinnedHand | CallButtons.Reactions)) != 0;
+		=> (buttons & (CallButtons.Hand | CallButtons.Reactions)) != 0;
 
 	protected override async Task<PressOutcome> PressAsync(
 		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
 	{
 		_lastPress = await Calls.SpaceOutAsync(_lastPress, _pressGap, cancellationToken).ConfigureAwait(false);
-		return await PressNowAsync(state, call, isOn, cancellationToken).ConfigureAwait(false);
-	}
-
-	private Task<PressOutcome> PressNowAsync(
-		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
-	{
-		if (state.Snapshot.Buttons.HasFlag(CallButtons.PinnedHand))
-		{
-			var kind = isOn == true ? PressKind.Collapse : PressKind.Expand;
-			return Calls.PressAsync(call, TeamsControls.Hand, kind, cancellationToken);
-		}
-
 		return state.Snapshot.Buttons.HasFlag(CallButtons.Hand)
-			? Calls.PressAsync(call, TeamsControls.Hand, PressKind.Invoke, cancellationToken)
-			: Calls.PressInReactionMenuAsync(call, TeamsControls.Hand, cancellationToken);
+			? await Calls.PressAsync(call, TeamsControls.Hand, PressKind.Invoke, cancellationToken).ConfigureAwait(false)
+			: await Calls.PressInReactionMenuAsync(call, TeamsControls.Hand, cancellationToken).ConfigureAwait(false);
 	}
 }
 

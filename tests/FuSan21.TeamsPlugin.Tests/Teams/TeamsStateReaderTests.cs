@@ -95,9 +95,10 @@ public sealed class TeamsStateReaderTests
 	}
 
 	[Test]
-	public void A_pinned_hand_button_gives_the_hand_in_any_language()
+	public void A_pinned_hand_button_takes_over_from_the_reaction_button()
 	{
-		Read(Of(MeetingWindow(hand: "Reagieren").With(TeamsControls.Hand, Expandable("Heben", "Hand senken", expanded: true))));
+		Read(Of(MeetingWindow(hand: "Send a reaction. Has context menu")
+			.With(TeamsControls.Hand, Button("Raise", "Lower your hand. Has context menu"))));
 
 		Assert.That(Snapshot.IsHandRaised, Is.True);
 	}

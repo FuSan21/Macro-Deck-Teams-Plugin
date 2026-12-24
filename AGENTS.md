@@ -39,6 +39,9 @@ These come from live tests. Repeat the test before changing one.
 - The reaction menu does not close itself. Take its ExpandCollapse pattern before opening it and collapse
   through that; once it is open the menu button is gone from the tree.
 - `share-button` uses Expand both to open the picker and to stop a share. Check the sharing state first.
+- The picker does not always cover the toolbar. `share-button` being expanded also means that it is open.
+- Teams ignores a hand press that follows the previous one too soon, so `RaiseHandAction` spaces them out.
+- A disabled button throws `0x80040200` and was not pressed, so that press may be repeated. No other failure may.
 - Names and descriptions are translated. Read state from them only through `TeamsLabels`.
 - The meeting toolbar is customizable, so any button except Leave can be missing.
 - No FlaUI, WinForms, WPF or `System.Windows.Automation`: they need the Windows Desktop runtime, which Macro

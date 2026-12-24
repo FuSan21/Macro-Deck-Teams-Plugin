@@ -20,11 +20,8 @@ internal enum CallButtons
 	People = 16,
 	Reactions = 32,
 
-	/// <summary>A hand button that is pressed like any other, as in the compact view.</summary>
-	Hand = 64,
-
-	/// <summary>A hand button on the toolbar that opens and closes, and so tells its state.</summary>
-	PinnedHand = 128
+	/// <summary>A hand button outside the reaction menu: pinned by the user, or in the compact view.</summary>
+	Hand = 64
 }
 
 /// <summary>The interpreted state of Teams. A null value means unknown, never "off".</summary>

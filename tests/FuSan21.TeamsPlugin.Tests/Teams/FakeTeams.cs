@@ -159,7 +159,9 @@ internal sealed class FakeTeams : ITeamsAutomation
 			peopleOpen: IsPeopleOpen);
 		if (IsHandPinned)
 		{
-			meeting = meeting.With(TeamsControls.Hand, Readings.Expandable("Raise", "", IsHandRaised));
+			meeting = meeting.With(TeamsControls.Hand, Readings.Button("Raise",
+				Text(IsHandRaised, "Lower your hand. Has context menu", "Raise your hand. Has context menu", "Hand senken", "Hand heben")))
+				.With(TeamsControls.ReactionMenu, Readings.Expandable("React", "Send a reaction. Has context menu"));
 		}
 
 		if (_pickerOpen)
