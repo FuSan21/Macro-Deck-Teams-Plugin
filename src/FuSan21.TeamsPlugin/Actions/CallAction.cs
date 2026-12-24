@@ -57,7 +57,16 @@ internal abstract class CallAction(CallController calls)
 		IReadOnlyDictionary<string, object> parameters, CancellationToken cancellationToken);
 
 	protected static ActionStateDefinition State(string id, LocalizedText label, string color)
-		=> new(id, label) { DefaultAppearance = new ActionStateAppearance { BackgroundColor = color, LabelColor = "#ffffff" } };
+		=> new(id, label)
+		{
+			DefaultAppearance = new ActionStateAppearance
+			{
+				// The action provides the icon, and a label would be drawn across it.
+				Label = string.Empty,
+				BackgroundColor = color,
+				LabelColor = "#ffffff"
+			}
+		};
 
 	protected static ActionStateDefinition Unavailable()
 		=> State(UnavailableState, MacroDeckStrings.States.Unavailable(), Colors.Unavailable);
