@@ -102,12 +102,13 @@ there is one.
 
 ### 11. Bring v3 to the repository and release it
 
-Decisions for the user:
-- **How v3 replaces v2.** `main` holds the Macro Deck 2 plugin. This branch has its own history, so GitHub cannot open a
-  normal pull request between them. Options: keep v2 in a `v2` branch and make this branch the default, or merge once with
-  `--allow-unrelated-histories`. Never force-push `main`.
-- **Version.** The tag `v1.0.0` belongs to v2, and the manifest still says 1.0.0. Pick another first version, for example
-  3.0.0. The release tag decides the version of the package.
+Decided by the user on 2026-12-25: the first v3 release is **1.0.0**. The tag `v1.0.0` exists from the Macro Deck 2 plugin
+(commit `ea8d701`) and may be overwritten, because that version was hardly used. Move the tag only as part of the release, on the
+commit that is released, and only that tag. Check first that `ea8d701` is still reachable from a branch.
+
+Still open, for the user: **how v3 replaces v2.** `main` holds the Macro Deck 2 plugin. This branch has its own history, so
+GitHub cannot open a normal pull request between them. Options: keep v2 in a `v2` branch and make this branch the default,
+or merge once with `--allow-unrelated-histories`. Never force-push `main`.
 
 Then: CI has never run, because it starts only for pull requests and pushes to `main`. Let it pass, check that the pinned
 action versions are current, and check the workflow inputs against the current publish workflow. Publishing a GitHub
