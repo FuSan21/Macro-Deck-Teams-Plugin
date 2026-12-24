@@ -10,6 +10,9 @@ internal sealed class CallController(
 {
 	private static readonly TimeSpan _confirmInterval = TimeSpan.FromMilliseconds(100);
 
+	// Teams disables the camera button for a moment while the camera starts or stops.
+	private static readonly TimeSpan _enableLimit = TimeSpan.FromMilliseconds(1500);
+
 	private readonly ILogger _logger = logger.ForContext<CallController>();
 
 	// Two quick toggles must see each other's result, or both would press for the same target.
@@ -17,16 +20,38 @@ internal sealed class CallController(
 
 	public TeamsSnapshot Snapshot => watcher.Snapshot;
 
+	/// <summary>
+	/// Runs <paramref name="action" /> on a fresh reading. When it meets a disabled button it runs again on a newer
+	/// reading, because whatever kept the button busy may already have done what was asked.
+	/// </summary>
 	public async Task<ActionResult> RunAsync(
 		Func<TeamsState, TeamsCall, Task<ActionResult>> action, CancellationToken cancellationToken)
 	{
 		await _turn.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
-			var state = await watcher.RefreshAsync(cancellationToken).ConfigureAwait(false);
-			return state is { Snapshot.IsControllable: true, Call: { } call }
-				? await action(state, call).ConfigureAwait(false)
-				: Unreachable(state.Snapshot);
+			var deadline = time.GetUtcNow() + _enableLimit;
+			while (true)
+			{
+				var state = await watcher.RefreshAsync(cancellationToken).ConfigureAwait(false);
+				if (state is not { Snapshot.IsControllable: true, Call: { } call })
+				{
+					return Unreachable(state.Snapshot);
+				}
+
+				try
+				{
+					return await action(state, call).ConfigureAwait(false);
+				}
+				catch (ButtonDisabledException) when (time.GetUtcNow() < deadline)
+				{
+					await Task.Delay(_confirmInterval, time, cancellationToken).ConfigureAwait(false);
+				}
+			}
+		}
+		catch (ButtonDisabledException)
+		{
+			return ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ButtonDisabled());
 		}
 		catch (TeamsAutomationException exception)
 		{
@@ -39,11 +64,15 @@ internal sealed class CallController(
 		}
 	}
 
-	public Task<PressOutcome> PressAsync(TeamsCall call, string controlId, PressKind kind, CancellationToken cancellationToken)
-		=> automation.PressAsync(call.CurrentWindow, controlId, kind, cancellationToken);
+	/// <summary>Presses inside <see cref="RunAsync" />. Returns the failure, or null when the control was pressed.</summary>
+	public async Task<ActionResult?> PressAsync(
+		TeamsCall call, string controlId, PressKind kind, CancellationToken cancellationToken)
+		=> FailureOf(await automation.PressAsync(call.CurrentWindow, controlId, kind, cancellationToken).ConfigureAwait(false));
 
-	public Task<PressOutcome> PressInReactionMenuAsync(TeamsCall call, string controlId, CancellationToken cancellationToken)
-		=> automation.PressInReactionMenuAsync(call.CurrentWindow, controlId, cancellationToken);
+	/// <inheritdoc cref="PressAsync" />
+	public async Task<ActionResult?> PressInReactionMenuAsync(
+		TeamsCall call, string controlId, CancellationToken cancellationToken)
+		=> FailureOf(await automation.PressInReactionMenuAsync(call.CurrentWindow, controlId, cancellationToken).ConfigureAwait(false));
 
 	public Task ShowAsync(TeamsCall call, CancellationToken cancellationToken)
 		=> automation.ShowWindowAsync(call.MainWindow ?? call.CurrentWindow, cancellationToken);
@@ -85,6 +114,14 @@ internal sealed class CallController(
 
 	public void Dispose() => _turn.Dispose();
 
+	private static ActionResult? FailureOf(PressOutcome outcome) => outcome switch
+	{
+		PressOutcome.Pressed => null,
+		PressOutcome.Disabled => throw new ButtonDisabledException(),
+		PressOutcome.MenuOpen => ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ToolbarCovered()),
+		_ => ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ButtonMissing())
+	};
+
 	private static ActionResult Unreachable(TeamsSnapshot snapshot) => snapshot switch
 	{
 		{ Status: TeamsStatus.NotRunning }
@@ -95,4 +132,7 @@ internal sealed class CallController(
 			=> ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ControlsHidden()),
 		_ => ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.NotInCall())
 	};
+
+	/// <summary>Nothing was pressed because Teams keeps the button disabled. Ends the current attempt only.</summary>
+	private sealed class ButtonDisabledException : Exception;
 }

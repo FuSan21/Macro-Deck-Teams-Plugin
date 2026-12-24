@@ -4,10 +4,12 @@ namespace FuSan21.TeamsPlugin.Teams;
 internal sealed record ControlReading(string Name, string Description, bool CanInvoke, bool? Expanded);
 
 /// <param name="IsReadable">False when the window exists but UI Automation failed on it.</param>
+/// <param name="Failure">The kind of that failure, for the log.</param>
 internal sealed record WindowReading(
 	nint Handle,
 	bool IsReadable,
-	IReadOnlyDictionary<string, ControlReading> Controls)
+	IReadOnlyDictionary<string, ControlReading> Controls,
+	string? Failure = null)
 {
 	public bool IsCall => Controls.ContainsKey(TeamsControls.Leave);
 

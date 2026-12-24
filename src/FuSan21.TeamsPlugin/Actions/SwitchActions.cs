@@ -1,5 +1,6 @@
 using FuSan21.TeamsPlugin.Teams;
 using MacroDeck.Localization;
+using MacroDeck.Sdk.Actions;
 
 namespace FuSan21.TeamsPlugin.Actions;
 
@@ -22,7 +23,7 @@ internal sealed class MicrophoneAction(CallController calls) : SwitchAction(call
 
 	protected override bool HasButton(CallButtons buttons) => buttons.HasFlag(CallButtons.Microphone);
 
-	protected override Task<PressOutcome> PressAsync(
+	protected override Task<ActionResult?> PressAsync(
 		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
 		=> Calls.PressAsync(call, TeamsControls.Microphone, PressKind.Invoke, cancellationToken);
 }
@@ -45,7 +46,7 @@ internal sealed class CameraAction(CallController calls) : SwitchAction(calls)
 
 	protected override bool HasButton(CallButtons buttons) => buttons.HasFlag(CallButtons.Camera);
 
-	protected override Task<PressOutcome> PressAsync(
+	protected override Task<ActionResult?> PressAsync(
 		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
 		=> Calls.PressAsync(call, TeamsControls.Camera, PressKind.Invoke, cancellationToken);
 }
@@ -75,7 +76,7 @@ internal sealed class RaiseHandAction(CallController calls) : SwitchAction(calls
 	protected override bool HasButton(CallButtons buttons)
 		=> (buttons & (CallButtons.Hand | CallButtons.Reactions)) != 0;
 
-	protected override async Task<PressOutcome> PressAsync(
+	protected override async Task<ActionResult?> PressAsync(
 		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
 	{
 		_lastPress = await Calls.SpaceOutAsync(_lastPress, _pressGap, cancellationToken).ConfigureAwait(false);
@@ -96,7 +97,7 @@ internal abstract class PanelAction(CallController calls, string controlId, Call
 
 	protected override bool HasButton(CallButtons buttons) => buttons.HasFlag(button);
 
-	protected override Task<PressOutcome> PressAsync(
+	protected override Task<ActionResult?> PressAsync(
 		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
 		=> Calls.PressAsync(call, controlId, isOn == true ? PressKind.Collapse : PressKind.Expand, cancellationToken);
 }

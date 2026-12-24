@@ -71,11 +71,12 @@ Everything else works in every language without calibration.
 ## Limitations
 
 - Starting a share opens the Teams picker. You choose what to share there.
-- While the share picker or the reaction menu is open, Teams hides its toolbar and the actions wait for you to close it.
+- While the share picker or the reaction menu is open, Teams can hide its toolbar. Actions then fail with a message until
+  you close it.
 - Sending a reaction, or raising your hand, opens the reaction menu in Teams for a moment.
 - Buttons you removed from the Teams meeting toolbar cannot be pressed.
-- Teams shows its own call timer only once a second person is in the call. If Macro Deck starts during a call before
-  that, the duration is not available yet.
+- Teams shows its own call timer only once a second person is in the call. From then on the duration follows that timer,
+  so it can jump back once. If Macro Deck starts during a call before that, the duration is not available yet.
 - With two calls at once, the plugin stays with the one it saw first.
 - Recording is not supported.
 

@@ -44,8 +44,9 @@ internal abstract class SwitchAction(CallController calls) : CallAction(calls)
 
 	protected abstract bool HasButton(CallButtons buttons);
 
+	/// <summary>Presses the control. Returns the failure, or null when it was pressed.</summary>
 	/// <param name="isOn">The current side, null when unknown.</param>
-	protected abstract Task<PressOutcome> PressAsync(
+	protected abstract Task<ActionResult?> PressAsync(
 		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken);
 
 	public override string StateOf(TeamsSnapshot snapshot) => SideOf(snapshot)?.StateId ?? UnavailableState;
@@ -61,11 +62,21 @@ internal abstract class SwitchAction(CallController calls) : CallAction(calls)
 			return Task.FromResult(ActionResult.Failed(ActionErrorCodes.InvalidParameter, Strings.Errors.InvalidMode()));
 		}
 
-		return Calls.RunAsync((state, call) => SwitchAsync(mode, state, call, cancellationToken), cancellationToken);
+		// A toggle keeps the target of its first attempt, so a retry never undoes what has happened meanwhile.
+		bool? target = mode == ToggleMode ? null : mode == On.Mode;
+		return Calls.RunAsync((state, call) =>
+		{
+			if (mode == ToggleMode)
+			{
+				target ??= !Read(state.Snapshot);
+			}
+
+			return SwitchAsync(target, mode == ToggleMode, state, call, cancellationToken);
+		}, cancellationToken);
 	}
 
 	private async Task<ActionResult> SwitchAsync(
-		string mode, TeamsState state, TeamsCall call, CancellationToken cancellationToken)
+		bool? target, bool isToggle, TeamsState state, TeamsCall call, CancellationToken cancellationToken)
 	{
 		if (!HasButton(state.Snapshot.Buttons))
 		{
@@ -73,8 +84,7 @@ internal abstract class SwitchAction(CallController calls) : CallAction(calls)
 		}
 
 		var current = Read(state.Snapshot);
-		bool? target = mode == ToggleMode ? !current : mode == On.Mode;
-		if (current is null && mode != ToggleMode)
+		if (current is null && !isToggle)
 		{
 			return ActionResult.Failed(ActionErrorCodes.NotConfigured, Strings.Errors.StateUnknown());
 		}
@@ -84,12 +94,12 @@ internal abstract class SwitchAction(CallController calls) : CallAction(calls)
 			return ActionResult.Success(Side(same).StateId);
 		}
 
-		if (FailureOf(await PressAsync(state, call, current, cancellationToken).ConfigureAwait(false)) is { } failure)
+		if (await PressAsync(state, call, current, cancellationToken).ConfigureAwait(false) is { } failure)
 		{
 			return failure;
 		}
 
-		if (target is not { } wanted)
+		if (current is null || target is not { } wanted)
 		{
 			return ActionResult.Accepted(Strings.Errors.PressedWithUnknownState());
 		}

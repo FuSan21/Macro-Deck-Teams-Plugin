@@ -15,7 +15,10 @@ internal enum PressOutcome
 	Missing,
 
 	/// <summary>The control is there, but Teams keeps it disabled. Nothing was pressed.</summary>
-	Disabled
+	Disabled,
+
+	/// <summary>The reaction menu, or something that looks like it, is already open. Nothing was pressed.</summary>
+	MenuOpen
 }
 
 /// <summary>The boundary to the Teams window. Every member throws <see cref="TeamsAutomationException" /> on failure.</summary>

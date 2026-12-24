@@ -16,6 +16,7 @@ internal sealed class TeamsWatcher : IAsyncDisposable
 	private readonly TimeProvider _time;
 	private readonly ILogger _logger;
 	private readonly FailureEpisodeTracker _failures;
+	private readonly FailureEpisodeTracker _unreadableWindows;
 	private readonly SemaphoreSlim _lifecycle = new(1, 1);
 	private readonly SemaphoreSlim _reading = new(1, 1);
 	private volatile TeamsState _state = TeamsState.Initial;
@@ -28,6 +29,7 @@ internal sealed class TeamsWatcher : IAsyncDisposable
 		_time = time;
 		_logger = logger.ForContext<TeamsWatcher>();
 		_failures = new FailureEpisodeTracker(time: time);
+		_unreadableWindows = new FailureEpisodeTracker(time: time);
 	}
 
 	/// <summary>Raised after every change. A handler must be quick.</summary>
@@ -84,6 +86,7 @@ internal sealed class TeamsWatcher : IAsyncDisposable
 		try
 		{
 			var reading = await _automation.ReadAsync(cancellationToken).ConfigureAwait(false);
+			LogUnreadableWindows(reading);
 			var previous = _state;
 			var (next, callEvent) = TeamsStateReader.Next(previous, reading, _labels, _time.GetUtcNow());
 			_state = next;
@@ -154,7 +157,7 @@ internal sealed class TeamsWatcher : IAsyncDisposable
 #pragma warning disable CA1031 // A refused host call or a faulty subscriber must not lose the following changes.
 				try
 				{
-					Changed?.Invoke();
+					RaiseChanged();
 					await notify(transition, cancellationToken).ConfigureAwait(false);
 				}
 				catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
@@ -167,6 +170,35 @@ internal sealed class TeamsWatcher : IAsyncDisposable
 				}
 #pragma warning restore CA1031
 			}
+		}
+	}
+
+	private void RaiseChanged()
+	{
+#pragma warning disable CA1031 // A faulty subscriber must not cost the events and variables of this change.
+		try
+		{
+			Changed?.Invoke();
+		}
+		catch (Exception exception)
+		{
+			_logger.Warning(exception, "A subscriber failed on a Teams state change.");
+		}
+#pragma warning restore CA1031
+	}
+
+	private void LogUnreadableWindows(TeamsReading reading)
+	{
+		if (reading.Windows.FirstOrDefault(window => !window.IsReadable) is not { } unreadable)
+		{
+			_unreadableWindows.RecordSuccess();
+			return;
+		}
+
+		var failure = unreadable.Failure ?? "unknown";
+		if (_unreadableWindows.RecordFailure(failure).Kind != FailureEpisodeSignalKind.Quiet)
+		{
+			_logger.Warning("A Teams window cannot be read: {Failure}.", failure);
 		}
 	}
 

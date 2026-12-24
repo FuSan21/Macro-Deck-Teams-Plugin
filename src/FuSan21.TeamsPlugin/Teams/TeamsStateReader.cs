@@ -45,7 +45,7 @@ internal static partial class TeamsStateReader
 
 		if (reading.IsRunning && IsCovered(call, reading))
 		{
-			return (Covered(state, call, now), null);
+			return (Covered(state, call, reading, now), null);
 		}
 
 		var missingSince = call.MissingSince ?? now;
@@ -54,8 +54,7 @@ internal static partial class TeamsStateReader
 			return (state with
 			{
 				Snapshot = state.Snapshot with { IsCovered = true },
-				Call = call with { MissingSince = missingSince },
-				CallWindows = new HashSet<nint>()
+				Call = call with { MissingSince = missingSince }
 			}, null);
 		}
 
@@ -104,7 +103,6 @@ internal static partial class TeamsStateReader
 			known = null;
 		}
 
-		// A plugin started while a menu covers a running call sees "idle" first and then announces a start.
 		var isNew = known is null
 			&& !state.IsUnobserved
 			&& state.Snapshot.Status is TeamsStatus.Idle or TeamsStatus.NotRunning;
@@ -128,7 +126,12 @@ internal static partial class TeamsStateReader
 			IsCameraOn = window.Controls.TryGetValue(TeamsControls.Camera, out var camera) ? labels.Camera.Read(camera.Name) : null,
 			IsHandRaised = HandText(window) is { } handText ? labels.Hand.Read(handText) : null,
 			// While sharing, Leave asks for confirmation and turns from a plain button into an expandable one.
-			IsSharing = !window.Controls[TeamsControls.Leave].CanInvoke,
+			IsSharing = window.Controls[TeamsControls.Leave] switch
+			{
+				{ Expanded: not null } => true,
+				{ CanInvoke: true } => false,
+				_ => null
+			},
 			IsChatOpen = window.Controls.GetValueOrDefault(TeamsControls.Chat)?.Expanded,
 			IsPeopleOpen = window.Controls.GetValueOrDefault(TeamsControls.People)?.Expanded,
 			Buttons = ReadButtons(window),
@@ -139,8 +142,7 @@ internal static partial class TeamsStateReader
 		return (new TeamsState(snapshot)
 		{
 			Call = call,
-			CallWindows = callWindows,
-			IsMainWindowCovered = reading.Windows.Any(other => other.Handle == call.MainWindow && HidesToolbar(other)),
+			IsMainWindowCovered = IsMainWindowCovered(call, reading),
 			IsPickerOpen = snapshot.IsSharing == false
 				&& window.Controls.GetValueOrDefault(TeamsControls.Share)?.Expanded == true,
 			UnknownLabelSince = unknownSince
@@ -165,10 +167,13 @@ internal static partial class TeamsStateReader
 		=> reading.Windows.Any(window => HidesToolbar(window)
 			&& (call.MainWindow is { } main ? window.Handle == main : call.Windows.Contains(window.Handle)));
 
+	private static bool IsMainWindowCovered(TeamsCall call, TeamsReading reading)
+		=> reading.Windows.Any(window => window.Handle == call.MainWindow && window.IsReadable && !window.HasHeader);
+
 	// Only a modal layer (reaction menu, share picker) removes the header. After a call the header stays.
 	private static bool HidesToolbar(WindowReading window) => !window.IsReadable || !window.HasHeader;
 
-	private static TeamsState Covered(TeamsState state, TeamsCall call, DateTimeOffset now)
+	private static TeamsState Covered(TeamsState state, TeamsCall call, TeamsReading reading, DateTimeOffset now)
 	{
 		var since = call.CoveredSince ?? now;
 		var snapshot = now - since >= CoveredLimit
@@ -177,7 +182,7 @@ internal static partial class TeamsStateReader
 		return new TeamsState(snapshot)
 		{
 			Call = call with { CoveredSince = since, MissingSince = null },
-			IsMainWindowCovered = true
+			IsMainWindowCovered = IsMainWindowCovered(call, reading)
 		};
 	}
 
@@ -188,22 +193,21 @@ internal static partial class TeamsStateReader
 			return new TeamsState(new TeamsSnapshot(TeamsStatus.NotRunning));
 		}
 
-		var previous = state.Snapshot.Status == TeamsStatus.ControlsHidden && !state.Snapshot.IsCovered
-			? TeamsStatus.ControlsHidden
-			: TeamsStatus.Idle;
-		if (reading.Windows.Count == 0 || reading.Windows.Any(window => window.HasHeader))
+		// A window that cannot be read may be loading, or be a call under a menu that was there before the watcher.
+		var hiddenSince = state.HiddenSince ?? now;
+		var isSettled = now - hiddenSince >= HiddenDelay;
+		if (reading.Windows.All(window => !HidesToolbar(window)))
 		{
 			return new TeamsState(new TeamsSnapshot(TeamsStatus.Idle));
 		}
 
-		if (reading.Windows.Any(window => !window.IsReadable))
+		var isHidden = !reading.Windows.Any(window => window.HasHeader)
+			&& (isSettled || state.Snapshot is { Status: TeamsStatus.ControlsHidden, IsCovered: false });
+		return new TeamsState(new TeamsSnapshot(isHidden ? TeamsStatus.ControlsHidden : TeamsStatus.Idle))
 		{
-			return new TeamsState(new TeamsSnapshot(previous)) { HiddenSince = state.HiddenSince };
-		}
-
-		var hiddenSince = state.HiddenSince ?? now;
-		return new TeamsState(new TeamsSnapshot(
-			now - hiddenSince >= HiddenDelay ? TeamsStatus.ControlsHidden : previous)) { HiddenSince = hiddenSince };
+			HiddenSince = hiddenSince,
+			IsUnobserved = state.IsUnobserved && !isSettled
+		};
 	}
 
 	/// <summary>Teams shows its own timer once a second person joined. It wins over our own observation.</summary>

@@ -27,6 +27,11 @@ internal sealed class LeaveCallAction(CallController calls) : CallAction(calls)
 		IReadOnlyDictionary<string, object> parameters, CancellationToken cancellationToken)
 		=> Calls.RunAsync(async (state, call) =>
 		{
+			if (state.Snapshot.IsSharing is null)
+			{
+				return ScreenShareAction.SharingUnknown();
+			}
+
 			// While sharing, Leave only opens a confirmation whose buttons cannot be told apart in every language.
 			if (state.Snapshot.IsSharing == true
 				&& await ScreenShareAction.StopAsync(Calls, call, cancellationToken).ConfigureAwait(false) is { } failure)
@@ -34,15 +39,23 @@ internal sealed class LeaveCallAction(CallController calls) : CallAction(calls)
 				return failure;
 			}
 
-			if (FailureOf(await Calls.PressAsync(call, TeamsControls.Leave, PressKind.Invoke, cancellationToken).ConfigureAwait(false))
+			if (await Calls.PressAsync(call, TeamsControls.Leave, PressKind.Invoke, cancellationToken).ConfigureAwait(false)
 				is { } notPressed)
 			{
 				return notPressed;
 			}
 
 			var left = await Calls
-				.ConfirmAsync(next => !next.CallWindows.Contains(call.CurrentWindow), _confirmLimit, cancellationToken)
+				.ConfirmAsync(next => HasLeft(call, next), _confirmLimit, cancellationToken)
 				.ConfigureAwait(false);
 			return left is null ? NotConfirmed() : ActionResult.Success(UnavailableState);
 		}, cancellationToken);
+
+	/// <summary>A missing Leave button is not enough: an unreadable or covered window looks the same.</summary>
+	private static bool HasLeft(TeamsCall left, TeamsState now)
+		=> now.Call is null
+			|| (now.Snapshot.IsControllable
+				&& left.MainWindow is { } window
+				&& now.Call.MainWindow is { } followed
+				&& followed != window);
 }

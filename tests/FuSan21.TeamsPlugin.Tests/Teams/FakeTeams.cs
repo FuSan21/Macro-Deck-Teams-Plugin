@@ -39,6 +39,12 @@ internal sealed class FakeTeams : ITeamsAutomation
 
 	public bool HasDisabledButtons { get; set; }
 
+	/// <summary>Runs when a disabled button is pressed, to change Teams between two attempts.</summary>
+	public Action? OnDisabledPress { get; set; }
+
+	/// <summary>Runs after an accepted press.</summary>
+	public Action? OnPressed { get; set; }
+
 	public Exception? Failure { get; set; }
 
 	public HashSet<string> RemovedButtons { get; } = [];
@@ -68,7 +74,15 @@ internal sealed class FakeTeams : ITeamsAutomation
 		{
 			var control = Read().Windows.SingleOrDefault(candidate => candidate.Handle == window)?.Controls.GetValueOrDefault(controlId);
 			var isOffered = kind == PressKind.Invoke ? control?.CanInvoke == true : control?.Expanded is not null;
-			return Task.FromResult(isOffered && HasDisabledButtons ? PressOutcome.Disabled : isOffered ? Press(controlId, kind.ToString()) : PressOutcome.Missing);
+			if (isOffered && HasDisabledButtons)
+			{
+				OnDisabledPress?.Invoke();
+				return Task.FromResult(PressOutcome.Disabled);
+			}
+
+			var outcome = isOffered ? Press(controlId, kind.ToString()) : PressOutcome.Missing;
+			OnPressed?.Invoke();
+			return Task.FromResult(outcome);
 		}
 	}
 

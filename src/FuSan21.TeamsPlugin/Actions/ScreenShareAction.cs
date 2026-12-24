@@ -65,6 +65,11 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 					?? ActionResult.Success(NotSharingState);
 			}
 
+			if (state.Snapshot.IsSharing is null)
+			{
+				return SharingUnknown();
+			}
+
 			return mode == StopMode
 				? ActionResult.Success(NotSharingState)
 				: await OpenPickerAsync(state, call, cancellationToken).ConfigureAwait(false);
@@ -76,7 +81,7 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 		CallController calls, TeamsCall call, CancellationToken cancellationToken)
 	{
 		// The same press opens the picker when nothing is shared, so callers check the state first.
-		if (FailureOf(await calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false))
+		if (await calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false)
 			is { } failure)
 		{
 			return failure;
@@ -87,6 +92,10 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 			.ConfigureAwait(false);
 		return stopped is null ? NotConfirmed() : null;
 	}
+
+	/// <summary>The share button starts and stops, so it is never pressed without knowing which of the two it would do.</summary>
+	public static ActionResult SharingUnknown()
+		=> ActionResult.Failed(ActionErrorCodes.ProviderError, Strings.Errors.TeamsFailed());
 
 	private async Task<ActionResult> OpenPickerAsync(TeamsState state, TeamsCall call, CancellationToken cancellationToken)
 	{
@@ -100,9 +109,15 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 			return ActionResult.Success();
 		}
 
+		// The compact view still works while a menu is open in the meeting window, but the picker could not open.
+		if (state.IsMainWindowCovered)
+		{
+			return ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ToolbarCovered());
+		}
+
 		// The picker opens inside the meeting window, so it is useless while that is minimized.
 		await Calls.ShowAsync(call, cancellationToken).ConfigureAwait(false);
-		if (FailureOf(await Calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false))
+		if (await Calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false)
 			is { } failure)
 		{
 			return failure;

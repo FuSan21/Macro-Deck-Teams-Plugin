@@ -23,7 +23,8 @@ public sealed class CalibrationFlowTests
 	{
 		Assert.That((await SubmitAsync("quiet")).NextStep!.StepId, Is.EqualTo("active"));
 		(_teams.IsMuted, _teams.IsCameraOn, _teams.IsHandRaised) = (false, true, true);
-		var result = await SubmitAsync("active");
+		var review = (await SubmitAsync("active")).NextStep!;
+		var result = await SubmitAsync(review.StepId);
 
 		Assert.That(result.Kind, Is.EqualTo(ConfigFlowResultKind.Complete));
 		Assert.That(result.Values!.ToDictionary(pair => pair.Key, pair => pair.Value.Value), Is.EquivalentTo(new Dictionary<string, string>
@@ -45,11 +46,24 @@ public sealed class CalibrationFlowTests
 		await SubmitAsync("quiet");
 		(_teams.IsMuted, _teams.IsHandRaised) = (false, true);
 
-		Assert.That((await SubmitAsync("active")).NextStep!.StepId, Is.EqualTo("partial"));
-		var result = await SubmitAsync("partial");
+		var review = (await SubmitAsync("active")).NextStep!;
+		Assert.That(review.Values, Has.Count.EqualTo(4), "microphone and hand");
+		var result = await SubmitAsync(review.StepId);
 
 		Assert.That(result.Kind, Is.EqualTo(ConfigFlowResultKind.Complete));
 		Assert.That(result.Values!["camera_on"].Value, Is.Empty);
+	}
+
+	[Test]
+	public async Task Steps_done_in_the_wrong_order_are_visible_before_anything_is_saved()
+	{
+		_teams.IsMuted = false;
+		await SubmitAsync("quiet");
+		_teams.IsMuted = true;
+		var result = await SubmitAsync("active");
+
+		Assert.That(result.Kind, Is.EqualTo(ConfigFlowResultKind.Step));
+		Assert.That(result.NextStep!.Values![0].Value, Is.EqualTo("Mikrofon ausschalten"), "the text shown as 'while muted'");
 	}
 
 	[Test]

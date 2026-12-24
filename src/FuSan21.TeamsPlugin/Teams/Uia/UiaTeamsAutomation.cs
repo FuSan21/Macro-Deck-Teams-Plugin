@@ -1,11 +1,12 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Interop.UIAutomationClient;
+using Serilog;
 
 namespace FuSan21.TeamsPlugin.Teams.Uia;
 
 /// <summary>Reads and presses the Teams call controls through Windows UI Automation.</summary>
-internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
+internal sealed class UiaTeamsAutomation(ILogger logger) : ITeamsAutomation, IDisposable
 {
 	private const string ProcessName = "ms-teams";
 	private const string WindowClass = "TeamsWebView";
@@ -17,12 +18,11 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 	private const int ElementNotEnabled = unchecked((int)0x80040200);
 
 	private const uint TimeoutMilliseconds = 2000;
-	// Teams disables the camera button for a moment while the camera starts or stops.
-	private static readonly TimeSpan _enableTimeout = TimeSpan.FromMilliseconds(1500);
 	private static readonly TimeSpan _menuTimeout = TimeSpan.FromSeconds(2);
 	private static readonly TimeSpan _menuCloseTimeout = TimeSpan.FromSeconds(1);
 	private static readonly TimeSpan _menuPollInterval = TimeSpan.FromMilliseconds(25);
 
+	private readonly ILogger _logger = logger.ForContext<UiaTeamsAutomation>();
 	private readonly UiaThread _thread = new();
 
 	// Created and used on the UI Automation thread only, and kept for the life of the process.
@@ -82,6 +82,8 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 			return TeamsReading.NotRunning;
 		}
 
+		// Outside the per-window handling: without UI Automation nothing is readable, and that has to surface.
+		EnsureAutomation();
 		var windows = new List<WindowReading>();
 		foreach (var handle in NativeMethods.FindTopLevelWindows(WindowClass, processIds))
 		{
@@ -103,10 +105,10 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 			var page = NativeMethods.FindDescendantWindow(handle, PageClass);
 			return new WindowReading(handle, true, page == 0 ? new Dictionary<string, ControlReading>() : ReadControls(page));
 		}
-		catch (Exception)
+		catch (Exception exception)
 		{
 			return NativeMethods.IsWindow(handle)
-				? new WindowReading(handle, false, new Dictionary<string, ControlReading>())
+				? new WindowReading(handle, false, new Dictionary<string, ControlReading>(), $"{exception.GetType().Name} 0x{exception.HResult:X8}")
 				: null;
 		}
 #pragma warning restore CA1031
@@ -145,13 +147,6 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 
 	private PressOutcome Press(nint window, string controlId, PressKind kind)
 	{
-		var outcome = PressOutcome.Disabled;
-		WaitUntil(() => (outcome = TryPress(window, controlId, kind)) != PressOutcome.Disabled, _enableTimeout);
-		return outcome;
-	}
-
-	private PressOutcome TryPress(nint window, string controlId, PressKind kind)
-	{
 		using var com = new ComScope();
 		if (PageOf(com, window) is not { } root || Find(com, root, controlId) is not { } element)
 		{
@@ -185,38 +180,59 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 			return PressOutcome.Missing;
 		}
 
-		menu.Expand();
+		// Buttons found before opening would not belong to our menu, and could be a reaction to a chat message.
+		if (IsPresent(root, controlId) || IsPresent(root, TeamsControls.MenuMarker))
+		{
+			return PressOutcome.MenuOpen;
+		}
+
 		try
 		{
+			menu.Expand();
 			return WaitFor(com, root, controlId, _menuTimeout) is { } button ? Invoke(com, button) : PressOutcome.Missing;
+		}
+		catch (COMException exception) when (exception.HResult == ElementNotEnabled)
+		{
+			return PressOutcome.Disabled;
 		}
 		finally
 		{
-			CloseMenu(com, root, menu);
+			CloseMenu(root, menu);
 		}
 	}
 
-	private void CloseMenu(ComScope com, IUIAutomationElement root, IUIAutomationExpandCollapsePattern menu)
+	/// <summary>Never throws: whether the button was pressed does not depend on the menu closing.</summary>
+	private void CloseMenu(IUIAutomationElement root, IUIAutomationExpandCollapsePattern menu)
 	{
+		Exception? failure = null;
 		for (var attempt = 0; attempt < 2; attempt++)
 		{
+#pragma warning disable CA1031 // The compact view sometimes closes the menu itself, and Collapse then fails in several ways.
 			try
 			{
 				menu.Collapse();
 			}
-			catch (InvalidOperationException)
+			catch (Exception exception)
 			{
-				// The compact view sometimes closes the menu itself. The check below tells.
+				failure = exception;
 			}
 
-			// The buttons outlive the menu for a moment. Pressing one of those next time would do nothing.
-			if (WaitUntil(() => IsPresent(root, TeamsControls.Leave) && !IsPresent(root, TeamsControls.MenuMarker), _menuCloseTimeout))
+			try
 			{
-				return;
+				// The buttons outlive the menu for a moment. Pressing one of those next time would do nothing.
+				if (WaitUntil(() => IsPresent(root, TeamsControls.Leave) && !IsPresent(root, TeamsControls.MenuMarker), _menuCloseTimeout))
+				{
+					return;
+				}
 			}
+			catch (Exception exception)
+			{
+				failure = exception;
+			}
+#pragma warning restore CA1031
 		}
 
-		throw new TeamsAutomationException("The reaction menu stayed open.");
+		_logger.Warning(failure, "The Teams reaction menu could not be closed.");
 	}
 
 	private IUIAutomationElement? WaitFor(ComScope com, IUIAutomationElement root, string controlId, TimeSpan timeout)

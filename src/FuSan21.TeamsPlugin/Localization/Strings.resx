@@ -262,17 +262,32 @@
   <data name="Settings.Active.Hand" xml:space="preserve">
     <value>Raise your hand.</value>
   </data>
-  <data name="Settings.Partial.Title" xml:space="preserve">
-    <value>Calibrated in part</value>
+  <data name="Settings.Review.Title" xml:space="preserve">
+    <value>Check the result</value>
   </data>
-  <data name="Settings.Partial.Camera" xml:space="preserve">
-    <value>The microphone works. The camera texts could not be learned, so the camera state may stay unknown.</value>
+  <data name="Settings.Review.Complete" xml:space="preserve">
+    <value>These are the texts of the Teams buttons in each state. If a pair is the wrong way round, go back and repeat both steps.</value>
   </data>
-  <data name="Settings.Partial.Hand" xml:space="preserve">
-    <value>The microphone works. The texts for the raised hand could not be learned, so its state may stay unknown.</value>
+  <data name="Settings.Review.Partial" xml:space="preserve">
+    <value>These are the texts of the Teams buttons in each state. If a pair is the wrong way round, go back and repeat both steps. A control that is not listed could not be learned, so its state may stay unknown.</value>
   </data>
-  <data name="Settings.Partial.Both" xml:space="preserve">
-    <value>The microphone works. The texts for the camera and the raised hand could not be learned, so their states may stay unknown.</value>
+  <data name="Settings.Review.Muted" xml:space="preserve">
+    <value>Microphone button while muted</value>
+  </data>
+  <data name="Settings.Review.Unmuted" xml:space="preserve">
+    <value>Microphone button while unmuted</value>
+  </data>
+  <data name="Settings.Review.CameraOff" xml:space="preserve">
+    <value>Camera button while off</value>
+  </data>
+  <data name="Settings.Review.CameraOn" xml:space="preserve">
+    <value>Camera button while on</value>
+  </data>
+  <data name="Settings.Review.HandLowered" xml:space="preserve">
+    <value>Hand while lowered</value>
+  </data>
+  <data name="Settings.Review.HandRaised" xml:space="preserve">
+    <value>Hand while raised</value>
   </data>
   <data name="Settings.Errors.NoCall" xml:space="preserve">
     <value>No call with a visible toolbar was found. Join a call, close open Teams menus and try again.</value>

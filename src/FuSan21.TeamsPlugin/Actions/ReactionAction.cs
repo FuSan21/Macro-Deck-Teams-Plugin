@@ -60,7 +60,7 @@ internal sealed class ReactionAction(CallController calls) : CallAction(calls)
 
 		// Teams shows a reaction to the others only, so there is nothing to read back.
 		return Calls.RunAsync(async (_, call) =>
-			FailureOf(await Calls.PressInReactionMenuAsync(call, buttonId, cancellationToken).ConfigureAwait(false))
+			await Calls.PressInReactionMenuAsync(call, buttonId, cancellationToken).ConfigureAwait(false)
 				?? ActionResult.Accepted(), cancellationToken);
 	}
 }

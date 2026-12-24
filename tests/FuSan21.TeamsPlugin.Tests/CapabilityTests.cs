@@ -151,16 +151,18 @@ public sealed class CapabilityTests : PluginFixture
 	}
 
 	[Test]
-	public async Task A_disturbed_widget_or_icon_does_not_stop_the_announcements()
+	public async Task A_faulty_subscriber_does_not_cost_events_or_variables()
 	{
+		Teams.IsInCall = false;
 		await StartAsync();
 		Watcher.Changed += () => throw new InvalidOperationException("faulty subscriber");
 
-		await ChangeAsync(teams => teams.IsCameraOn = true);
-		await ChangeAsync(teams => teams.IsMuted = false);
+		await ChangeAsync(teams => teams.IsInCall = true);
 
-		Assert.That(Watcher.Snapshot.IsMuted, Is.False);
-		await Harness.Logs.WaitForAsync(line => line.Message.Contains("could not be announced"));
+		await Wait.UntilAsync(() => Harness.Context.Events.Published.Count == 1, because: "the call is still announced");
+		await Wait.UntilAsync(
+			() => Harness.Context.Variables.DefinitionRefreshRequests.Any(ids => ids.Contains("is-muted")),
+			because: "the variables are still refreshed");
 	}
 
 	[Test]

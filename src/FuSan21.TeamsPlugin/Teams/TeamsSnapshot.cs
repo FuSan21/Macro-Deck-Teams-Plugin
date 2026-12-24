@@ -78,11 +78,8 @@ internal sealed record TeamsState(TeamsSnapshot Snapshot)
 
 	public TeamsCall? Call { get; init; }
 
-	/// <summary>The next reading is the first one since the watcher started, so it must not announce anything.</summary>
+	/// <summary>No clear reading since the watcher started, so the next one must not announce anything.</summary>
 	public bool IsUnobserved { get; init; }
-
-	/// <summary>Windows that show the Leave button in the latest reading.</summary>
-	public IReadOnlySet<nint> CallWindows { get; init; } = new HashSet<nint>();
 
 	/// <summary>The share picker or the reaction menu is open in the meeting window, also when the compact view still works.</summary>
 	public bool IsMainWindowCovered { get; init; }

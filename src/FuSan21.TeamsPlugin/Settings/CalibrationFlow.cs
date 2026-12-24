@@ -12,7 +12,7 @@ internal sealed class CalibrationFlow(ITeamsAutomation automation) : IConfigFlow
 {
 	private const string QuietStepId = "quiet";
 	private const string ActiveStepId = "active";
-	private const string PartialStepId = "partial";
+	private const string ReviewStepId = "review";
 
 	// The entry's name in Macro Deck. The user can rename it there.
 	private const string EntryTitle = "Microsoft Teams";
@@ -54,9 +54,9 @@ internal sealed class CalibrationFlow(ITeamsAutomation automation) : IConfigFlow
 				}
 
 				_active = active;
-				return PartialStep(_quiet, active) is { } partial ? ConfigFlowResult.Step(partial) : Complete(_quiet, active);
+				return ConfigFlowResult.Step(ReviewStep(_quiet, active));
 
-			case PartialStepId when _quiet is not null && _active is not null:
+			case ReviewStepId when _quiet is not null && _active is not null:
 				return Complete(_quiet, _active);
 
 			default:
@@ -125,24 +125,32 @@ internal sealed class CalibrationFlow(ITeamsAutomation automation) : IConfigFlow
 		Fields = []
 	};
 
-	/// <summary>Names what could not be learned, or null when everything was.</summary>
-	private static ConfigFlowStep? PartialStep(ButtonTexts quiet, ButtonTexts active)
+	/// <summary>
+	/// Shows what was learned. In a language the plugin does not know, only the user can see that the steps were done in
+	/// the wrong order.
+	/// </summary>
+	private static ConfigFlowStep ReviewStep(ButtonTexts quiet, ButtonTexts active)
 	{
-		LocalizedText? missing = (ButtonTexts.Differ(quiet.Camera, active.Camera), ButtonTexts.Differ(quiet.Hand, active.Hand)) switch
+		var values = new List<ConfigFlowCopyValue>();
+		Add(quiet.Microphone, active.Microphone, Strings.Settings.Review.Muted(), Strings.Settings.Review.Unmuted());
+		Add(quiet.Camera, active.Camera, Strings.Settings.Review.CameraOff(), Strings.Settings.Review.CameraOn());
+		Add(quiet.Hand, active.Hand, Strings.Settings.Review.HandLowered(), Strings.Settings.Review.HandRaised());
+		return new ConfigFlowStep
 		{
-			(true, true) => null,
-			(false, true) => Strings.Settings.Partial.Camera(),
-			(true, false) => Strings.Settings.Partial.Hand(),
-			_ => Strings.Settings.Partial.Both()
+			StepId = ReviewStepId,
+			Title = Strings.Settings.Review.Title(),
+			Description = values.Count == 6 ? Strings.Settings.Review.Complete() : Strings.Settings.Review.Partial(),
+			Values = values,
+			Fields = []
 		};
-		return missing is { } description
-			? new ConfigFlowStep
+
+		void Add(string? off, string? on, LocalizedText offLabel, LocalizedText onLabel)
+		{
+			if (ButtonTexts.Differ(off, on))
 			{
-				StepId = PartialStepId,
-				Title = Strings.Settings.Partial.Title(),
-				Description = description,
-				Fields = []
+				values.Add(new ConfigFlowCopyValue { Label = offLabel, Value = off! });
+				values.Add(new ConfigFlowCopyValue { Label = onLabel, Value = on! });
 			}
-			: null;
+		}
 	}
 }

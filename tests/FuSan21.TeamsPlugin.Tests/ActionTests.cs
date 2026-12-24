@@ -1,4 +1,5 @@
 using FuSan21.TeamsPlugin.Teams;
+using FuSan21.TeamsPlugin.Tests.Teams;
 using MacroDeck.Plugin.Protocol.Capabilities.Actions;
 using MacroDeck.Plugin.Testing;
 using MacroDeck.Sdk.Actions;
@@ -237,6 +238,66 @@ public sealed class ActionTests : PluginFixture
 		await StartAsync();
 
 		await AssertFailsAsync(action, mode, ActionErrorCodes.Unavailable);
+	}
+
+	[TestCase("off")]
+	[TestCase("toggle")]
+	public async Task A_busy_camera_is_not_switched_back_by_a_retry(string mode)
+	{
+		Teams.IsCameraOn = true;
+		await StartAsync();
+		Teams.HasDisabledButtons = true;
+		Teams.OnDisabledPress = () => (Teams.IsCameraOn, Teams.HasDisabledButtons) = (false, false);
+
+		await AssertSucceedsAsync("camera", mode, "off");
+
+		Assert.That(Teams.Presses, Is.Empty);
+		Assert.That(Teams.IsCameraOn, Is.False);
+	}
+
+	[Test]
+	public async Task An_unreadable_window_is_not_taken_for_a_left_call()
+	{
+		Teams.IgnoresPresses = true;
+		await StartAsync();
+		Teams.OnPressed = () => Teams.Override = Readings.Of(Readings.UnreadableWindow(Readings.Meeting));
+
+		await AssertFailsAsync("leave-call", null, ActionErrorCodes.Timeout);
+	}
+
+	[TestCase("screen-share", "stop")]
+	[TestCase("screen-share", "toggle")]
+	[TestCase("leave-call", null)]
+	public async Task Unknown_sharing_presses_nothing(string action, string? mode)
+	{
+		await StartAsync();
+		Teams.Override = Readings.Of(Readings.MeetingWindow()
+			.With(TeamsControls.Leave, new ControlReading("Leave", "", false, null)));
+
+		await AssertFailsAsync(action, mode, ActionErrorCodes.ProviderError);
+
+		Assert.That(Teams.Presses, Is.Empty);
+	}
+
+	[Test]
+	public async Task An_unreadable_window_is_not_taken_for_an_open_picker()
+	{
+		Teams.IgnoresPresses = true;
+		await StartAsync();
+		Teams.OnPressed = () => Teams.Override = Readings.Of(Readings.UnreadableWindow(Readings.Meeting));
+
+		await AssertFailsAsync("screen-share", "toggle", ActionErrorCodes.Timeout);
+	}
+
+	[Test]
+	public async Task A_menu_in_the_meeting_window_blocks_the_picker_although_the_compact_view_works()
+	{
+		await StartAsync();
+		Teams.Override = Readings.Of(Readings.CompactWindow(), Readings.CoveredWindow());
+
+		await AssertFailsAsync("screen-share", "toggle", ActionErrorCodes.Unavailable);
+
+		Assert.That(Teams.Presses, Is.Empty);
 	}
 
 	[Test]

@@ -336,6 +336,36 @@ public sealed class TeamsStateReaderTests
 	}
 
 	[Test]
+	public void Windows_that_stay_unreadable_are_reported_as_hidden()
+	{
+		Read(Of(UnreadableWindow(Home)));
+		Read(Of(UnreadableWindow(Home)), TeamsStateReader.HiddenDelay);
+
+		Assert.That(Snapshot.Status, Is.EqualTo(TeamsStatus.ControlsHidden));
+	}
+
+	[TestCase(true)]
+	[TestCase(false)]
+	public void A_call_under_a_menu_at_the_first_reading_is_not_announced(bool isReadable)
+	{
+		Read(Of(isReadable ? CoveredWindow() : UnreadableWindow(Meeting), HomeWindow()));
+		Read(Of(MeetingWindow(), HomeWindow()), Seconds(3));
+
+		Assert.That(_events, Is.Empty);
+		Assert.That(Snapshot.CallStartedAt, Is.Null);
+	}
+
+	[Test]
+	public void A_window_that_never_becomes_readable_does_not_silence_later_calls()
+	{
+		Read(Of(CoveredWindow(Home)));
+		Read(Of(CoveredWindow(Home), HomeWindow()), TeamsStateReader.HiddenDelay);
+		Read(Of(CoveredWindow(Home), MeetingWindow()), Seconds(1));
+
+		Assert.That(_events.Single().Kind, Is.EqualTo(CallEventKind.Started));
+	}
+
+	[Test]
 	public void A_call_joined_while_a_window_is_still_loading_is_announced()
 	{
 		Read(Of(HomeWindow()));
