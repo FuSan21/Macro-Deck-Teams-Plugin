@@ -8,6 +8,25 @@ internal enum TeamsStatus
 	ControlsHidden
 }
 
+/// <summary>The buttons the call window offers. The user can remove most of them from the toolbar.</summary>
+[Flags]
+internal enum CallButtons
+{
+	None = 0,
+	Microphone = 1,
+	Camera = 2,
+	Share = 4,
+	Chat = 8,
+	People = 16,
+	Reactions = 32,
+
+	/// <summary>A hand button that is pressed like any other, as in the compact view.</summary>
+	Hand = 64,
+
+	/// <summary>A hand button on the toolbar that opens and closes, and so tells its state.</summary>
+	PinnedHand = 128
+}
+
 /// <summary>The interpreted state of Teams. A null value means unknown, never "off".</summary>
 internal sealed record TeamsSnapshot(TeamsStatus Status)
 {
@@ -26,7 +45,7 @@ internal sealed record TeamsSnapshot(TeamsStatus Status)
 
 	public bool? IsPeopleOpen { get; init; }
 
-	public bool HasReactionMenu { get; init; }
+	public CallButtons Buttons { get; init; }
 
 	public DateTimeOffset? CallStartedAt { get; init; }
 

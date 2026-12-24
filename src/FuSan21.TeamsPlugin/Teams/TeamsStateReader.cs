@@ -17,6 +17,16 @@ internal static partial class TeamsStateReader
 
 	public static readonly TimeSpan UnknownLabelDelay = TimeSpan.FromSeconds(10);
 
+	private static readonly (string Id, CallButtons Button)[] _buttonIds =
+	[
+		(TeamsControls.Microphone, CallButtons.Microphone),
+		(TeamsControls.Camera, CallButtons.Camera),
+		(TeamsControls.Share, CallButtons.Share),
+		(TeamsControls.Chat, CallButtons.Chat),
+		(TeamsControls.People, CallButtons.People),
+		(TeamsControls.ReactionMenu, CallButtons.Reactions)
+	];
+
 	private static readonly TimeSpan _timerTolerance = TimeSpan.FromSeconds(2);
 
 	public static (TeamsState State, CallEvent? Event) Next(
@@ -77,16 +87,8 @@ internal static partial class TeamsStateReader
 
 	/// <summary>The text that tells whether the hand is raised, unless the hand button has a state of its own.</summary>
 	public static string? HandText(WindowReading window)
-	{
-		// The compact view has a hand button, and its reaction button says nothing about the hand.
-		if (!window.HasHeader && window.Controls.TryGetValue(TeamsControls.Hand, out var compactHand))
-		{
-			return compactHand.Description;
-		}
-
-		return (window.Controls.GetValueOrDefault(TeamsControls.ReactionMenu)
-			?? window.Controls.GetValueOrDefault(TeamsControls.Hand))?.Description;
-	}
+		=> (window.Controls.GetValueOrDefault(TeamsControls.Hand)
+			?? window.Controls.GetValueOrDefault(TeamsControls.ReactionMenu))?.Description;
 
 	private static (TeamsState, CallEvent?) InCall(
 		TeamsState state, TeamsReading reading, WindowReading window, TeamsLabels labels, DateTimeOffset now)
@@ -125,7 +127,7 @@ internal static partial class TeamsStateReader
 			IsSharing = !window.Controls[TeamsControls.Leave].CanInvoke,
 			IsChatOpen = window.Controls.GetValueOrDefault(TeamsControls.Chat)?.Expanded,
 			IsPeopleOpen = window.Controls.GetValueOrDefault(TeamsControls.People)?.Expanded,
-			HasReactionMenu = window.Controls.ContainsKey(TeamsControls.ReactionMenu),
+			Buttons = ReadButtons(window),
 			CallStartedAt = startedAt,
 			NeedsCalibration = now - unknownSince >= UnknownLabelDelay
 		};
@@ -136,6 +138,25 @@ internal static partial class TeamsStateReader
 			CallWindows = callWindows,
 			UnknownLabelSince = unknownSince
 		}, isNew ? new CallEvent(CallEventKind.Started) : null);
+	}
+
+	private static CallButtons ReadButtons(WindowReading window)
+	{
+		var buttons = CallButtons.None;
+		foreach (var (id, button) in _buttonIds)
+		{
+			if (window.Controls.ContainsKey(id))
+			{
+				buttons |= button;
+			}
+		}
+
+		return window.Controls.GetValueOrDefault(TeamsControls.Hand) switch
+		{
+			null => buttons,
+			{ Expanded: null } => buttons | CallButtons.Hand,
+			_ => buttons | CallButtons.PinnedHand
+		};
 	}
 
 	private static bool? ReadHand(WindowReading window, TeamsLabels labels)

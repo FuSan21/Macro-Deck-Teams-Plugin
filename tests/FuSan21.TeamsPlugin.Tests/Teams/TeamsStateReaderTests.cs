@@ -113,7 +113,7 @@ public sealed class TeamsStateReaderTests
 			Assert.That(Snapshot.IsPeopleOpen, Is.Null);
 			Assert.That(Snapshot.IsHandRaised, Is.Null);
 			Assert.That(Snapshot.IsCameraOn, Is.Null);
-			Assert.That(Snapshot.HasReactionMenu, Is.False);
+			Assert.That(Snapshot.Buttons, Is.EqualTo(CallButtons.Microphone | CallButtons.Share));
 		});
 	}
 

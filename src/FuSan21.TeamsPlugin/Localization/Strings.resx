@@ -3,7 +3,7 @@
   <!-- The default-language file. Every translation is checked against it and the fallback chain ends
        here, so it is required even for a plugin that ships one language. Add a language by adding
        Localization/Strings.<culture>.resx beside it (Strings.de.resx, Strings.pt-BR.resx).
-       A dotted key becomes a nested class: Actions.LogMessage.Name is Strings.Actions.LogMessage.Name(). -->
+       A dotted key becomes a nested class: Actions.Camera.Name is Strings.Actions.Camera.Name(). -->
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
   </resheader>
@@ -16,19 +16,292 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="Actions.LogMessage.Name" xml:space="preserve">
-    <value>Write log message</value>
+  <data name="Actions.Microphone.Name" xml:space="preserve">
+    <value>Microphone</value>
   </data>
-  <data name="Actions.LogMessage.Description" xml:space="preserve">
-    <value>Writes a message to the Macro Deck log.</value>
+  <data name="Actions.Microphone.Description" xml:space="preserve">
+    <value>Mutes or unmutes your microphone in the current Teams call.</value>
   </data>
-  <data name="Actions.LogMessage.Message.Label" xml:space="preserve">
-    <value>Message</value>
+  <data name="Actions.Camera.Name" xml:space="preserve">
+    <value>Camera</value>
   </data>
-  <data name="Actions.LogMessage.Message.Description" xml:space="preserve">
-    <value>The text to write to the log.</value>
+  <data name="Actions.Camera.Description" xml:space="preserve">
+    <value>Turns your camera on or off in the current Teams call.</value>
   </data>
-  <data name="Actions.LogMessage.Message.Placeholder" xml:space="preserve">
-    <value>Hello from my plugin</value>
+  <data name="Actions.RaiseHand.Name" xml:space="preserve">
+    <value>Raise hand</value>
+  </data>
+  <data name="Actions.RaiseHand.Description" xml:space="preserve">
+    <value>Raises or lowers your hand in the current Teams call.</value>
+  </data>
+  <data name="Actions.ChatPanel.Name" xml:space="preserve">
+    <value>Chat panel</value>
+  </data>
+  <data name="Actions.ChatPanel.Description" xml:space="preserve">
+    <value>Opens or closes the chat next to the current Teams call.</value>
+  </data>
+  <data name="Actions.PeoplePanel.Name" xml:space="preserve">
+    <value>People panel</value>
+  </data>
+  <data name="Actions.PeoplePanel.Description" xml:space="preserve">
+    <value>Opens or closes the participant list of the current Teams call.</value>
+  </data>
+  <data name="Actions.ScreenShare.Name" xml:space="preserve">
+    <value>Screen sharing</value>
+  </data>
+  <data name="Actions.ScreenShare.Description" xml:space="preserve">
+    <value>Stops sharing, or opens the Teams picker where you choose what to share.</value>
+  </data>
+  <data name="Actions.Reaction.Name" xml:space="preserve">
+    <value>Send reaction</value>
+  </data>
+  <data name="Actions.Reaction.Description" xml:space="preserve">
+    <value>Sends a reaction to the current Teams call.</value>
+  </data>
+  <data name="Actions.Reaction.Label" xml:space="preserve">
+    <value>Reaction</value>
+  </data>
+  <data name="Actions.Reaction.Like" xml:space="preserve">
+    <value>Like</value>
+  </data>
+  <data name="Actions.Reaction.Love" xml:space="preserve">
+    <value>Love</value>
+  </data>
+  <data name="Actions.Reaction.Applause" xml:space="preserve">
+    <value>Applause</value>
+  </data>
+  <data name="Actions.Reaction.Laugh" xml:space="preserve">
+    <value>Laugh</value>
+  </data>
+  <data name="Actions.Reaction.Surprised" xml:space="preserve">
+    <value>Surprised</value>
+  </data>
+  <data name="Actions.LeaveCall.Name" xml:space="preserve">
+    <value>Leave call</value>
+  </data>
+  <data name="Actions.LeaveCall.Description" xml:space="preserve">
+    <value>Leaves the current Teams call. A running share is stopped first.</value>
+  </data>
+  <data name="Modes.Label" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="Modes.Toggle" xml:space="preserve">
+    <value>Toggle</value>
+  </data>
+  <data name="Modes.Mute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Modes.Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Modes.TurnOn" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="Modes.TurnOff" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="Modes.Raise" xml:space="preserve">
+    <value>Raise</value>
+  </data>
+  <data name="Modes.Lower" xml:space="preserve">
+    <value>Lower</value>
+  </data>
+  <data name="Modes.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Modes.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Modes.ShareToggle" xml:space="preserve">
+    <value>Stop sharing, or open the picker</value>
+  </data>
+  <data name="Modes.ShareStop" xml:space="preserve">
+    <value>Stop sharing</value>
+  </data>
+  <data name="States.Raised" xml:space="preserve">
+    <value>Raised</value>
+  </data>
+  <data name="States.Lowered" xml:space="preserve">
+    <value>Lowered</value>
+  </data>
+  <data name="States.Sharing" xml:space="preserve">
+    <value>Sharing</value>
+  </data>
+  <data name="States.NotSharing" xml:space="preserve">
+    <value>Not sharing</value>
+  </data>
+  <data name="States.Available" xml:space="preserve">
+    <value>Available</value>
+  </data>
+  <data name="Errors.TeamsNotRunning" xml:space="preserve">
+    <value>Microsoft Teams is not running.</value>
+  </data>
+  <data name="Errors.NotInCall" xml:space="preserve">
+    <value>You are not in a Teams call.</value>
+  </data>
+  <data name="Errors.ToolbarCovered" xml:space="preserve">
+    <value>A menu or the share picker is open in Teams. Close it and try again.</value>
+  </data>
+  <data name="Errors.ControlsHidden" xml:space="preserve">
+    <value>The Teams controls cannot be read. Sign in to Teams, or restart it.</value>
+  </data>
+  <data name="Errors.TeamsFailed" xml:space="preserve">
+    <value>Teams did not respond. Try again.</value>
+  </data>
+  <data name="Errors.ButtonMissing" xml:space="preserve">
+    <value>This button is not on your Teams meeting toolbar right now.</value>
+  </data>
+  <data name="Errors.NotConfirmed" xml:space="preserve">
+    <value>Teams did not confirm the change in time.</value>
+  </data>
+  <data name="Errors.StateUnknown" xml:space="preserve">
+    <value>The current state cannot be read, so nothing was pressed. If Teams is not in English, calibrate the plugin in its settings.</value>
+  </data>
+  <data name="Errors.PressedWithUnknownState" xml:space="preserve">
+    <value>The button was pressed, but its state cannot be read. If Teams is not in English, calibrate the plugin in its settings.</value>
+  </data>
+  <data name="Errors.InvalidMode" xml:space="preserve">
+    <value>Choose a mode for this action.</value>
+  </data>
+  <data name="Errors.InvalidReaction" xml:space="preserve">
+    <value>Choose a reaction for this action.</value>
+  </data>
+  <data name="Variables.Status.Name" xml:space="preserve">
+    <value>Teams status</value>
+  </data>
+  <data name="Variables.Status.Description" xml:space="preserve">
+    <value>not_running, idle, in_call or controls_hidden.</value>
+  </data>
+  <data name="Variables.InMeeting.Name" xml:space="preserve">
+    <value>In a Teams call</value>
+  </data>
+  <data name="Variables.IsMuted.Name" xml:space="preserve">
+    <value>Microphone muted</value>
+  </data>
+  <data name="Variables.IsVideoOn.Name" xml:space="preserve">
+    <value>Camera on</value>
+  </data>
+  <data name="Variables.IsHandRaised.Name" xml:space="preserve">
+    <value>Hand raised</value>
+  </data>
+  <data name="Variables.IsSharing.Name" xml:space="preserve">
+    <value>Sharing the screen</value>
+  </data>
+  <data name="Variables.CallDuration.Name" xml:space="preserve">
+    <value>Call duration</value>
+  </data>
+  <data name="Variables.CallDuration.Description" xml:space="preserve">
+    <value>Seconds since the call started. Not available when the start is unknown.</value>
+  </data>
+  <data name="Events.Category" xml:space="preserve">
+    <value>Calls</value>
+  </data>
+  <data name="Events.CallStarted.Name" xml:space="preserve">
+    <value>Teams call started</value>
+  </data>
+  <data name="Events.CallStarted.Description" xml:space="preserve">
+    <value>You joined a Teams call.</value>
+  </data>
+  <data name="Events.CallEnded.Name" xml:space="preserve">
+    <value>Teams call ended</value>
+  </data>
+  <data name="Events.CallEnded.Description" xml:space="preserve">
+    <value>You left a Teams call, or it ended.</value>
+  </data>
+  <data name="Events.CallEnded.Duration" xml:space="preserve">
+    <value>Duration in seconds</value>
+  </data>
+  <data name="Issues.ControlsHidden.Title" xml:space="preserve">
+    <value>Teams controls cannot be read</value>
+  </data>
+  <data name="Issues.ControlsHidden.Description" xml:space="preserve">
+    <value>Teams is running, but its window shows no readable controls. Sign in to Teams. If you are signed in, restart Teams.</value>
+  </data>
+  <data name="Issues.NotCalibrated.Title" xml:space="preserve">
+    <value>The microphone state cannot be read</value>
+  </data>
+  <data name="Issues.NotCalibrated.Description" xml:space="preserve">
+    <value>Teams shows a text on its microphone button that the plugin does not know. If Teams is not in English, calibrate the plugin once. If the organizer turned your microphone off, you can ignore this.</value>
+  </data>
+  <data name="Issues.NotCalibrated.Resolve" xml:space="preserve">
+    <value>Calibrate</value>
+  </data>
+  <data name="Issues.Unknown" xml:space="preserve">
+    <value>This issue no longer exists.</value>
+  </data>
+  <data name="Settings.Quiet.Title" xml:space="preserve">
+    <value>Calibrate, step 1 of 2</value>
+  </data>
+  <data name="Settings.Quiet.Description" xml:space="preserve">
+    <value>Only needed when Teams is not in English. The plugin learns the texts of three Teams buttons. Do this in a call, for example a meeting with only you in it.</value>
+  </data>
+  <data name="Settings.Quiet.Mute" xml:space="preserve">
+    <value>Mute your microphone.</value>
+  </data>
+  <data name="Settings.Quiet.Camera" xml:space="preserve">
+    <value>Turn your camera off.</value>
+  </data>
+  <data name="Settings.Quiet.Hand" xml:space="preserve">
+    <value>Lower your hand.</value>
+  </data>
+  <data name="Settings.Active.Title" xml:space="preserve">
+    <value>Calibrate, step 2 of 2</value>
+  </data>
+  <data name="Settings.Active.Description" xml:space="preserve">
+    <value>Now do the opposite, then continue. Others in the call can hear and see you.</value>
+  </data>
+  <data name="Settings.Active.Unmute" xml:space="preserve">
+    <value>Unmute your microphone.</value>
+  </data>
+  <data name="Settings.Active.Camera" xml:space="preserve">
+    <value>Turn your camera on.</value>
+  </data>
+  <data name="Settings.Active.Hand" xml:space="preserve">
+    <value>Raise your hand.</value>
+  </data>
+  <data name="Settings.Partial.Title" xml:space="preserve">
+    <value>Calibrated in part</value>
+  </data>
+  <data name="Settings.Partial.Camera" xml:space="preserve">
+    <value>The microphone works. The camera texts could not be learned, so the camera state may stay unknown.</value>
+  </data>
+  <data name="Settings.Partial.Hand" xml:space="preserve">
+    <value>The microphone works. The texts for the raised hand could not be learned, so its state may stay unknown.</value>
+  </data>
+  <data name="Settings.Partial.Both" xml:space="preserve">
+    <value>The microphone works. The texts for the camera and the raised hand could not be learned, so their states may stay unknown.</value>
+  </data>
+  <data name="Settings.Errors.NoCall" xml:space="preserve">
+    <value>No call with a visible toolbar was found. Join a call, close open Teams menus and try again.</value>
+  </data>
+  <data name="Settings.Errors.Unchanged" xml:space="preserve">
+    <value>The microphone button did not change. Unmute your microphone in Teams and try again.</value>
+  </data>
+  <data name="Settings.Errors.WrongState" xml:space="preserve">
+    <value>The buttons are not in the requested state. Check the list and try again.</value>
+  </data>
+  <data name="Widget.Name" xml:space="preserve">
+    <value>Teams call status</value>
+  </data>
+  <data name="Widget.Description" xml:space="preserve">
+    <value>Call time with your microphone and camera state.</value>
+  </data>
+  <data name="Widget.InCall" xml:space="preserve">
+    <value>In a call</value>
+  </data>
+  <data name="Widget.Idle" xml:space="preserve">
+    <value>No call</value>
+  </data>
+  <data name="Widget.NotRunning" xml:space="preserve">
+    <value>Teams is closed</value>
+  </data>
+  <data name="Widget.Hidden" xml:space="preserve">
+    <value>Controls hidden</value>
+  </data>
+  <data name="Widget.CameraOn" xml:space="preserve">
+    <value>Camera on</value>
+  </data>
+  <data name="Widget.CameraOff" xml:space="preserve">
+    <value>Camera off</value>
   </data>
 </root>
