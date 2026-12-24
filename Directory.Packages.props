@@ -14,6 +14,11 @@
         <PackageVersion Include="MacroDeck.Plugin.Serilog" Version="$(MacroDeckSdkVersion)" />
         <PackageVersion Include="MacroDeck.Plugin.Testing" Version="$(MacroDeckSdkVersion)" />
         <PackageVersion Include="MacroDeck.Sdk" Version="$(MacroDeckSdkVersion)" />
+        <PackageVersion Include="MacroDeck.Ui" Version="$(MacroDeckSdkVersion)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageVersion Include="Interop.UIAutomationClient" Version="10.19041.0" />
     </ItemGroup>
 
     <ItemGroup>

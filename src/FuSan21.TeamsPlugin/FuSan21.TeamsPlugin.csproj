@@ -8,6 +8,7 @@
         <AssemblyName>FuSan21.TeamsPlugin</AssemblyName>
         <RootNamespace>FuSan21.TeamsPlugin</RootNamespace>
         <IsPackable>false</IsPackable>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <UserSecretsId>FuSan21.TeamsPlugin-PluginDevelopment</UserSecretsId>
     </PropertyGroup>
 
@@ -29,6 +30,14 @@
         <PackageReference Include="MacroDeck.Plugin.Hosting" />
         <PackageReference Include="MacroDeck.Plugin.Serilog" />
         <PackageReference Include="MacroDeck.Sdk" />
+        <PackageReference Include="MacroDeck.Ui" />
+        <!-- COM interop only. FlaUI, WinForms and System.Windows.Automation need the Windows Desktop runtime,
+             which Macro Deck does not ship. -->
+        <PackageReference Include="Interop.UIAutomationClient" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="FuSan21.TeamsPlugin.Tests" />
     </ItemGroup>
 
     <!-- The SDK reads the manifest from the content root at startup and resolves the icon path against
