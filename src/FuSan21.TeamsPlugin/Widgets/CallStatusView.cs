@@ -18,8 +18,9 @@ internal sealed record CallIcons(UiResource? Microphone, UiResource? MicrophoneO
 /// <summary>The call time above the microphone and camera state, or one quiet line outside a call.</summary>
 internal static class CallStatusView
 {
-	private const string On = "#34c759";
-	private const string Off = "#ff453a";
+	// Mid-tones, readable on both the light and the dark tile.
+	private const string On = "#1a9150";
+	private const string Off = "#e03e3e";
 
 	public static UiElement Build(UiState<TeamsSnapshot> state, CallIcons icons, UiSize padding)
 		=> new UiResponsive
