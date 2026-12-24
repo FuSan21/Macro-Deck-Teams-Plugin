@@ -22,5 +22,11 @@
   "repository": "https://github.com/FuSan21/Macro-Deck-Teams-Plugin",
   "compatibility": {
     "macroDeck": ">=3.1.0"
-  }
+  },
+  "bundledIconPacks": [
+    {
+      "key": "call",
+      "path": "icon-packs/call.macroDeckIconPack"
+    }
+  ]
 }
