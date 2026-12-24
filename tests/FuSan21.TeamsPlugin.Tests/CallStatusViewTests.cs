@@ -13,7 +13,7 @@ public sealed class CallStatusViewTests
 	public void The_view_follows_the_call()
 	{
 		var state = new UiState<TeamsSnapshot>(new TeamsSnapshot(TeamsStatus.Idle));
-		var host = UiTestHost.Render(CallStatusView.Build(state, CallIcons.None, UiSize.FromBasis(0.08)));
+		var host = UiTestHost.Render(CallStatusView.Build(state, new UiState<CallIcons?>(null), UiSize.FromBasis(0.08)));
 		host.SetBox(1, 1);
 		Assert.That(host.ByType("macrodeck.progress-text"), Is.Empty);
 		Assert.That(host.ByType("ui.text"), Has.Count.EqualTo(1));
@@ -32,7 +32,7 @@ public sealed class CallStatusViewTests
 	public void Unknown_values_are_left_out_instead_of_shown_as_off()
 	{
 		var state = new UiState<TeamsSnapshot>(new TeamsSnapshot(TeamsStatus.InCall) { CallStartedAt = DateTimeOffset.UnixEpoch });
-		var host = UiTestHost.Render(CallStatusView.Build(state, CallIcons.None, UiSize.FromBasis(0.08)));
+		var host = UiTestHost.Render(CallStatusView.Build(state, new UiState<CallIcons?>(null), UiSize.FromBasis(0.08)));
 		host.SetBox(2, 1);
 
 		Assert.That(host.ByType("ui.text"), Is.Empty);

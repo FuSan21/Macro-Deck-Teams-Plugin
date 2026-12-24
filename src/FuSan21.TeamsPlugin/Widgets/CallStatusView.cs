@@ -9,11 +9,8 @@ using MacroDeck.Ui.Widgets;
 
 namespace FuSan21.TeamsPlugin.Widgets;
 
-/// <summary>Icons of the bundled pack. A missing one is replaced by the state in words.</summary>
-internal sealed record CallIcons(UiResource? Microphone, UiResource? MicrophoneOff, UiResource? Camera, UiResource? CameraOff)
-{
-	public static CallIcons None { get; } = new(null, null, null, null);
-}
+/// <summary>Icons of the bundled pack. Until they are loaded, the states are shown in words.</summary>
+internal sealed record CallIcons(UiResource Microphone, UiResource MicrophoneOff, UiResource Camera, UiResource CameraOff);
 
 /// <summary>The call time above the microphone and camera state, or one quiet line outside a call.</summary>
 internal static class CallStatusView
@@ -22,7 +19,7 @@ internal static class CallStatusView
 	private const string On = "#1a9150";
 	private const string Off = "#e03e3e";
 
-	public static UiElement Build(UiState<TeamsSnapshot> state, CallIcons icons, UiSize padding)
+	public static UiElement Build(UiState<TeamsSnapshot> state, UiState<CallIcons?> icons, UiSize padding)
 		=> new UiResponsive
 		{
 			Key = "call",
@@ -38,15 +35,14 @@ internal static class CallStatusView
 		};
 
 	private static UiStack Layout(
-		string key, string direction, UiState<TeamsSnapshot> state, CallIcons icons, UiSize padding, double timeSize, double iconSize)
+		string key, string direction, UiState<TeamsSnapshot> state, UiState<CallIcons?> icons, UiSize padding, double timeSize, double iconSize)
 		=> new()
 		{
 			Key = key,
 			Direction = direction,
 			Justify = UiComponentJustify.Center,
 			Align = UiComponentAlignments.Center,
-			// The icons bring their own margin.
-			Gap = icons == CallIcons.None ? 0.1 : 0.02,
+			Gap = 0.05,
 			Padding = padding,
 			Children =
 			[
@@ -91,45 +87,59 @@ internal static class CallStatusView
 					Content = () => new UiStack
 					{
 						Key = "controls",
-						Direction = icons == CallIcons.None ? UiComponentDirections.Vertical : UiComponentDirections.Horizontal,
+						Direction = UiValue.From(() => icons.Value is null ? UiComponentDirections.Vertical : UiComponentDirections.Horizontal),
 						Justify = UiComponentJustify.Center,
 						Align = UiComponentAlignments.Center,
-						Gap = icons == CallIcons.None ? 0.04 : 0,
+						Gap = 0.03,
 						Children =
 						[
-							Control("microphone", () => !state.Value.IsMuted, icons.Microphone, icons.MicrophoneOff,
-								MacroDeckStrings.States.Unmuted(), MacroDeckStrings.States.Muted(), iconSize),
-							Control("camera", () => state.Value.IsCameraOn, icons.Camera, icons.CameraOff,
-								Strings.Widget.CameraOn(), Strings.Widget.CameraOff(), iconSize)
+							Icon("microphone", () => !state.Value.IsMuted, icons, set => set.Microphone, set => set.MicrophoneOff, iconSize),
+							Words("microphone", () => !state.Value.IsMuted, icons, MacroDeckStrings.States.Unmuted(), MacroDeckStrings.States.Muted()),
+							Icon("camera", () => state.Value.IsCameraOn, icons, set => set.Camera, set => set.CameraOff, iconSize),
+							Words("camera", () => state.Value.IsCameraOn, icons, Strings.Widget.CameraOn(), Strings.Widget.CameraOff())
 						]
 					}
 				}
 			]
 		};
 
-	private static UiWhen Control(
-		string key, Func<bool?> isOn, UiResource? onIcon, UiResource? offIcon, LocalizedString onText, LocalizedString offText, double size)
+	private static UiWhen Icon(
+		string key,
+		Func<bool?> isOn,
+		UiState<CallIcons?> icons,
+		Func<CallIcons, UiResource> onIcon,
+		Func<CallIcons, UiResource> offIcon,
+		double size)
 		=> new()
 		{
-			Key = key + "-when",
-			Condition = () => isOn() is not null,
-			Content = () => onIcon is not null && offIcon is not null
-				? new UiImage
-				{
-					Key = key,
-					Source = UiValue.From(() => isOn() == true ? onIcon : offIcon),
-					Tint = UiValue.From(() => isOn() == true ? On : Off),
-					Size = size
-				}
-				: new UiTextRun
-				{
-					Key = key,
-					Text = UiText.FromLocalized(() => isOn() == true ? onText : offText),
-					Color = UiValue.From(() => isOn() == true ? On : Off),
-					Size = 0.12,
-					MinSize = 0.08,
-					Align = UiComponentAlignments.Center
-				}
+			Key = key + "-icon-when",
+			Condition = () => icons.Value is not null && isOn() is not null,
+			Content = () => new UiImage
+			{
+				Key = key + "-icon",
+				Source = UiValue.Optional(() => icons.Value is { } set
+					? UiValue.Of(isOn() == true ? onIcon(set) : offIcon(set))
+					: UiValue.None<UiResource>()),
+				Tint = UiValue.From(() => isOn() == true ? On : Off),
+				Size = size
+			}
+		};
+
+	private static UiWhen Words(
+		string key, Func<bool?> isOn, UiState<CallIcons?> icons, LocalizedString onText, LocalizedString offText)
+		=> new()
+		{
+			Key = key + "-words-when",
+			Condition = () => icons.Value is null && isOn() is not null,
+			Content = () => new UiTextRun
+			{
+				Key = key + "-words",
+				Text = UiText.FromLocalized(() => isOn() == true ? onText : offText),
+				Color = UiValue.From(() => isOn() == true ? On : Off),
+				Size = 0.12,
+				MinSize = 0.08,
+				Align = UiComponentAlignments.Center
+			}
 		};
 
 	private static LocalizedString Line(TeamsStatus status) => status switch

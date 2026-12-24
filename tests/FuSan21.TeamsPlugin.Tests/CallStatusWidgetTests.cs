@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FuSan21.TeamsPlugin.Tests.Teams;
 using FuSan21.TeamsPlugin.Widgets;
+using MacroDeck.Plugin.Testing;
 using MacroDeck.Sdk.Ui;
 using MacroDeck.Ui.Model.Surfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,7 +34,7 @@ public sealed class CallStatusWidgetTests : PluginFixture
 		session.BuildTree();
 
 		await ChangeAsync(teams => teams.IsMuted = false);
-		await MacroDeck.Plugin.Testing.Wait.UntilAsync(() => changes > 0, because: "the widget shows the microphone");
+		await Wait.UntilAsync(() => changes > 0, because: "the widget shows the microphone");
 
 		await session.DisposeAsync();
 		var before = changes;
@@ -43,24 +44,25 @@ public sealed class CallStatusWidgetTests : PluginFixture
 	}
 
 	[Test]
-	public async Task Without_the_icon_pack_the_states_are_shown_in_words()
+	public async Task An_open_tile_changes_from_words_to_icons_when_they_arrive()
 	{
 		await StartAsync();
-		Assert.That(await TreeAsync(Type), Does.Not.Contain("ui.image"));
+		await using var session = (await OpenAsync(Type))!;
+		Assert.That(TreeOf(session), Does.Not.Contain("ui.image"));
 
 		foreach (var icon in new[] { "mic", "mic-off", "video", "video-off" })
 		{
 			Harness.Context.UiResources.AddPluginIcon("call", icon, [1], "image/webp");
 		}
 
-		Assert.That(await TreeAsync(Type), Does.Contain("ui.image"));
+		await Wait.UntilAsync(() =>
+		{
+			Harness.Clock.Advance(TimeSpan.FromSeconds(1));
+			return TreeOf(session).Contains("ui.image", StringComparison.Ordinal);
+		}, because: "the icons are tried again");
 	}
 
-	private async Task<string> TreeAsync(string type)
-	{
-		await using var session = (await OpenAsync(type))!;
-		return JsonSerializer.Serialize(session.BuildTree());
-	}
+	private static string TreeOf(IUiSession session) => JsonSerializer.Serialize(session.BuildTree());
 
 	private Task<IUiSession?> OpenAsync(string widgetType)
 		=> Widget.CreateSessionAsync(new UiSessionRequest

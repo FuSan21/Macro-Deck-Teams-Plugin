@@ -40,5 +40,5 @@ internal static class CallStatusPreviews
 
 	private static UiElement Build(TeamsSnapshot snapshot)
 		=> CallStatusView.Build(
-			new UiState<TeamsSnapshot>(snapshot), CallIcons.None, UiSize.FromBasis(0.08));
+			new UiState<TeamsSnapshot>(snapshot), new UiState<CallIcons?>(null), UiSize.FromBasis(0.08));
 }

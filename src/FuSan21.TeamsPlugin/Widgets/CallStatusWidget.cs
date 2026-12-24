@@ -18,6 +18,7 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 {
 	private const string IconPack = "call";
 	private const string LocalId = "call-status";
+	private static readonly TimeSpan _iconRetryInterval = TimeSpan.FromSeconds(2);
 
 	private volatile IUiResourceRegistry? _resources;
 
@@ -28,6 +29,18 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 		new() { Kind = UiSurfaceKinds.Widget, SessionMode = UiSessionModes.Shared },
 		new() { Kind = UiSurfaceKinds.Preview, SessionMode = UiSessionModes.Shared }
 	];
+
+	private TeamsSnapshot Snapshot => watcher.Snapshot;
+
+	private TimeProvider Time => time;
+
+	private DateTimeOffset Now => time.GetUtcNow();
+
+	private event Action StateChanged
+	{
+		add => watcher.Changed += value;
+		remove => watcher.Changed -= value;
+	}
 
 	public void UseResources(IUiResourceRegistry resources) => _resources = resources;
 
@@ -42,7 +55,7 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 		}
 
 		var icons = await LoadIconsAsync(cancellationToken).ConfigureAwait(false);
-		return new Session(request.Surface, icons, UiWidgetSurface.IsSampleRequested(request.Surface) ? null : watcher, Sample(time.GetUtcNow()));
+		return new Session(this, request.Surface, icons, UiWidgetSurface.IsSampleRequested(request.Surface));
 	}
 
 	/// <summary>
@@ -62,11 +75,12 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 		CallStartedAt = now - new TimeSpan(0, 12, 34)
 	};
 
-	private async Task<CallIcons> LoadIconsAsync(CancellationToken cancellationToken)
+	/// <summary>Null while the icons are not available, which is normal for a moment after the plugin connected.</summary>
+	private async Task<CallIcons?> LoadIconsAsync(CancellationToken cancellationToken)
 	{
 		if (_resources is not { } resources)
 		{
-			return CallIcons.None;
+			return null;
 		}
 
 		try
@@ -79,33 +93,41 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 		}
 		catch (UiResourceException)
 		{
-			return CallIcons.None;
+			return null;
 		}
 
-		async Task<UiResource?> Get(string name)
+		async Task<UiResource> Get(string name)
 			=> await resources.GetPluginIconAsync(IconPack, name, cancellationToken).ConfigureAwait(false);
 	}
 
 	private sealed class Session : IUiSession
 	{
-		private readonly TeamsWatcher? _watcher;
+		private readonly CallStatusWidget _widget;
+		private readonly CancellationTokenSource _closing = new();
+		private readonly bool _isLive;
 		private readonly UiState<TeamsSnapshot> _state;
+		private readonly UiState<CallIcons?> _icons;
 		private readonly UiView _view;
+		private readonly Task _loadingIcons;
 
-		/// <param name="watcher">Null for a sample, which must not show live data.</param>
-		public Session(UiSurface surface, CallIcons icons, TeamsWatcher? watcher, TeamsSnapshot sample)
+		/// <param name="isSample">The widget picker shows a sample, which must not show live data.</param>
+		public Session(CallStatusWidget widget, UiSurface surface, CallIcons? icons, bool isSample)
 		{
-			_watcher = watcher;
-			_state = new UiState<TeamsSnapshot>(watcher?.Snapshot ?? sample);
-			_view = new UiView(surface, CallStatusView.Build(_state, icons, UiWidgetSafeArea.For(surface)));
+			_widget = widget;
+			_isLive = !isSample;
+			_state = new UiState<TeamsSnapshot>(isSample ? Sample(widget.Now) : widget.Snapshot);
+			_icons = new UiState<CallIcons?>(icons);
+			_view = new UiView(surface, CallStatusView.Build(_state, _icons, UiWidgetSafeArea.For(surface)));
 			_view.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
 			_view.HandlerFaulted += (_, fault)
 				=> Faulted?.Invoke(this, new UiSessionFaultedEventArgs(fault.Exception.Message, fault.Exception));
-			if (_watcher is not null)
+			if (_isLive)
 			{
-				_watcher.Changed += Update;
+				_widget.StateChanged += Update;
 				Update();
 			}
+
+			_loadingIcons = icons is null ? RetryIconsAsync(_closing.Token) : Task.CompletedTask;
 		}
 
 		public event EventHandler? Changed;
@@ -118,17 +140,28 @@ internal sealed class CallStatusWidget(TeamsWatcher watcher, TimeProvider time)
 
 		public void Dispatch(UiEvent uiEvent) => _view.Dispatch(uiEvent);
 
-		public ValueTask DisposeAsync()
+		public async ValueTask DisposeAsync()
 		{
-			if (_watcher is not null)
+			if (_isLive)
 			{
-				_watcher.Changed -= Update;
+				_widget.StateChanged -= Update;
 			}
 
+			await _closing.CancelAsync().ConfigureAwait(false);
+			await _loadingIcons.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+			_closing.Dispose();
 			_view.Dispose();
-			return ValueTask.CompletedTask;
 		}
 
-		private void Update() => _state.Value = _watcher!.Snapshot;
+		private void Update() => _state.Value = _widget.Snapshot;
+
+		private async Task RetryIconsAsync(CancellationToken cancellationToken)
+		{
+			while (_icons.Peek() is null)
+			{
+				await Task.Delay(_iconRetryInterval, _widget.Time, cancellationToken).ConfigureAwait(false);
+				_icons.Value = await _widget.LoadIconsAsync(cancellationToken).ConfigureAwait(false);
+			}
+		}
 	}
 }
