@@ -23,6 +23,18 @@
   "compatibility": {
     "macroDeck": ">=3.1.0"
   },
+  "permissions": [
+    "host:variables",
+    "host:config",
+    "host:widgets",
+    "host:widget-types",
+    "events:publish"
+  ],
+  "ai": {
+    "interaction": false,
+    "generatedContent": false,
+    "generatedAssets": true
+  },
   "bundledIconPacks": [
     {
       "key": "call",

@@ -13,6 +13,7 @@
         "--self-contained",
         "false",
         "-p:UseAppHost=false",
+        "-p:DebugType=none",
         "-o",
         "bin/publish/win-x64"
       ],

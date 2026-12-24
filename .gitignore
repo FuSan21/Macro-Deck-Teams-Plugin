@@ -156,3 +156,6 @@ testresults.trx
 TestResults
 publish
 
+
+# Packed plugins
+/artifacts/
