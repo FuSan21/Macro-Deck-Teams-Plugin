@@ -66,6 +66,9 @@ internal sealed record TeamsCall(
 	DateTimeOffset? StartedAt,
 	DateTimeOffset LastSeenAt)
 {
+	/// <summary>The text of the Teams timer in the last reading that had one.</summary>
+	public string? TimerText { get; init; }
+
 	public DateTimeOffset? CoveredSince { get; init; }
 
 	public DateTimeOffset? MissingSince { get; init; }

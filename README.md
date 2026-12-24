@@ -64,7 +64,8 @@ own Variable Changed trigger.
 
 Teams shows whether you are muted, whether your camera is on and whether your hand is raised only in words. English
 works out of the box. For any other language, open the plugin's settings during a call and follow the two calibration
-steps. A meeting with only you in it is enough. Repeat it after changing the language of Teams.
+steps. A meeting with only you in it is enough. Repeat it after changing the language of Teams, and after pinning or
+unpinning **Raise hand** on the meeting toolbar.
 
 Everything else works in every language without calibration.
 
@@ -75,8 +76,9 @@ Everything else works in every language without calibration.
   you close it.
 - Sending a reaction, or raising your hand, opens the reaction menu in Teams for a moment.
 - Buttons you removed from the Teams meeting toolbar cannot be pressed.
-- Teams shows its own call timer only once a second person is in the call. From then on the duration follows that timer,
-  so it can jump back once. If Macro Deck starts during a call before that, the duration is not available yet.
+- Teams shows its own call timer only some time into a call, for example when a second person joins. From then on the
+  duration follows that timer, so it can jump back once. If Macro Deck starts during a call, the duration is available
+  once that timer is running and the meeting window is not minimized.
 - With two calls at once, the plugin stays with the one it saw first.
 - Recording is not supported.
 

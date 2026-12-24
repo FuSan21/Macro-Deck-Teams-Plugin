@@ -108,13 +108,17 @@ internal static partial class TeamsStateReader
 			&& state.Snapshot.Status is TeamsStatus.Idle or TeamsStatus.NotRunning;
 		var isOtherCall = window.HasHeader && known?.MainWindow is { } followed && followed != window.Handle;
 		DateTimeOffset? observedStart = isNew ? now : isOtherCall ? null : known?.StartedAt;
-		var startedAt = Anchor(window, observedStart, now);
+		var timerText = window.Controls.GetValueOrDefault(TeamsControls.Duration)?.Name;
+		var startedAt = Anchor(timerText, isOtherCall ? null : known?.TimerText, observedStart, now);
 		var call = new TeamsCall(
 			window.Handle,
 			window.HasHeader ? window.Handle : known?.MainWindow,
 			known is null ? callWindows : known.Windows.Union(callWindows).ToHashSet(),
 			startedAt,
-			now);
+			now)
+		{
+			TimerText = timerText ?? known?.TimerText
+		};
 
 		var microphone = window.Controls.GetValueOrDefault(TeamsControls.Microphone);
 		var isMuted = microphone is null ? null : labels.Muted.Read(microphone.Name);
@@ -216,11 +220,14 @@ internal static partial class TeamsStateReader
 		};
 	}
 
-	/// <summary>Teams shows its own timer once a second person joined. It wins over our own observation.</summary>
-	private static DateTimeOffset? Anchor(WindowReading window, DateTimeOffset? startedAt, DateTimeOffset now)
+	/// <summary>
+	/// The Teams timer wins over our own observation, but only at the moment it is seen moving: Teams freezes it while
+	/// the meeting window is minimized.
+	/// </summary>
+	private static DateTimeOffset? Anchor(
+		string? timerText, string? previousText, DateTimeOffset? startedAt, DateTimeOffset now)
 	{
-		if (window.Controls.GetValueOrDefault(TeamsControls.Duration) is not { } timer
-			|| ParseTimer(timer.Name) is not { } elapsed)
+		if (timerText is null || previousText is null || timerText == previousText || ParseTimer(timerText) is not { } elapsed)
 		{
 			return startedAt;
 		}

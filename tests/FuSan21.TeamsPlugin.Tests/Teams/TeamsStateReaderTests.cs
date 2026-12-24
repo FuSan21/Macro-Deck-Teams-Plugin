@@ -375,11 +375,13 @@ public sealed class TeamsStateReaderTests
 		Assert.That(_events.Single().Kind, Is.EqualTo(CallEventKind.Started));
 	}
 
-	[TestCase("Elapsed time 04:05", 245)]
-	[TestCase("Verstrichene Zeit 1:02:03", 3723)]
-	public void The_Teams_timer_gives_the_start_of_a_running_call(string timer, int seconds)
+	[TestCase("Elapsed time 04:04", "Elapsed time 04:05", 245)]
+	[TestCase("Verstrichene Zeit 1:02:02", "Verstrichene Zeit 1:02:03", 3723)]
+	[TestCase("Elapsed time --:--", "Elapsed time 00:01", 1)]
+	public void The_Teams_timer_gives_the_start_of_a_running_call(string before, string after, int seconds)
 	{
-		Read(Of(MeetingWindow(timer: timer)));
+		Read(Of(MeetingWindow(timer: before)));
+		Read(Of(MeetingWindow(timer: after)), Seconds(1));
 
 		Assert.That(Snapshot.CallStartedAt, Is.EqualTo(_now - Seconds(seconds)));
 	}
@@ -387,7 +389,8 @@ public sealed class TeamsStateReaderTests
 	[Test]
 	public void The_start_moves_only_when_the_timer_disagrees()
 	{
-		Read(Of(MeetingWindow(timer: "Elapsed time 00:10")));
+		Read(Of(MeetingWindow(timer: "Elapsed time 00:09")));
+		Read(Of(MeetingWindow(timer: "Elapsed time 00:10")), Seconds(1));
 		var start = Snapshot.CallStartedAt;
 
 		Read(Of(MeetingWindow(timer: "Elapsed time 00:11")), Seconds(2));
@@ -395,6 +398,29 @@ public sealed class TeamsStateReaderTests
 
 		Read(Of(MeetingWindow(timer: "Elapsed time 00:01")), Seconds(1));
 		Assert.That(Snapshot.CallStartedAt, Is.EqualTo(_now - Seconds(1)));
+	}
+
+	[Test]
+	public void A_timer_frozen_in_a_minimized_window_does_not_hold_the_call_time()
+	{
+		Read(Of(MeetingWindow(timer: "Elapsed time 00:09")));
+		Read(Of(MeetingWindow(timer: "Elapsed time 00:10")), Seconds(1));
+		var start = Snapshot.CallStartedAt;
+
+		Read(Of(MeetingWindow(timer: "Elapsed time 00:10"), CompactWindow()), Seconds(60));
+		Assert.That(Snapshot.CallStartedAt, Is.EqualTo(start));
+
+		Read(Of(MeetingWindow(timer: "Elapsed time 01:12")), Seconds(2));
+		Assert.That(Snapshot.CallStartedAt, Is.EqualTo(start));
+	}
+
+	[Test]
+	public void A_frozen_timer_at_the_first_reading_gives_no_start()
+	{
+		Read(Of(MeetingWindow(timer: "Elapsed time 00:10"), CompactWindow()));
+		Read(Of(MeetingWindow(timer: "Elapsed time 00:10"), CompactWindow()), Seconds(60));
+
+		Assert.That(Snapshot.CallStartedAt, Is.Null);
 	}
 
 	[Test]
