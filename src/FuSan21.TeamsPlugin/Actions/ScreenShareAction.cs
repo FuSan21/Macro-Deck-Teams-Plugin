@@ -76,10 +76,10 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 		CallController calls, TeamsCall call, CancellationToken cancellationToken)
 	{
 		// The same press opens the picker when nothing is shared, so callers check the state first.
-		if (await calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false)
-			== PressOutcome.Missing)
+		if (FailureOf(await calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false))
+			is { } failure)
 		{
-			return ButtonMissing();
+			return failure;
 		}
 
 		var stopped = await calls
@@ -95,16 +95,21 @@ internal sealed class ScreenShareAction(CallController calls) : CallAction(calls
 			return ButtonMissing();
 		}
 
+		if (state.IsPickerOpen)
+		{
+			return ActionResult.Success();
+		}
+
 		// The picker opens inside the meeting window, so it is useless while that is minimized.
 		await Calls.ShowAsync(call, cancellationToken).ConfigureAwait(false);
-		if (await Calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false)
-			== PressOutcome.Missing)
+		if (FailureOf(await Calls.PressAsync(call, TeamsControls.Share, PressKind.Expand, cancellationToken).ConfigureAwait(false))
+			is { } failure)
 		{
-			return ButtonMissing();
+			return failure;
 		}
 
 		var opened = await Calls
-			.ConfirmAsync(next => next.Snapshot.IsCovered, _confirmLimit, cancellationToken)
+			.ConfirmAsync(next => next.IsPickerOpen || next.IsMainWindowCovered, _confirmLimit, cancellationToken)
 			.ConfigureAwait(false);
 		return opened is null ? NotConfirmed() : ActionResult.Success();
 	}

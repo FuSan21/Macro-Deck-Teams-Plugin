@@ -12,7 +12,10 @@ internal enum PressOutcome
 	Pressed,
 
 	/// <summary>The control is absent, or does not offer the requested press right now.</summary>
-	Missing
+	Missing,
+
+	/// <summary>The control is there, but Teams keeps it disabled. Nothing was pressed.</summary>
+	Disabled
 }
 
 /// <summary>The boundary to the Teams window. Every member throws <see cref="TeamsAutomationException" /> on failure.</summary>

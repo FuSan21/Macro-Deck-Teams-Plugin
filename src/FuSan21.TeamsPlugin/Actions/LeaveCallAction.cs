@@ -34,10 +34,10 @@ internal sealed class LeaveCallAction(CallController calls) : CallAction(calls)
 				return failure;
 			}
 
-			if (await Calls.PressAsync(call, TeamsControls.Leave, PressKind.Invoke, cancellationToken).ConfigureAwait(false)
-				== PressOutcome.Missing)
+			if (FailureOf(await Calls.PressAsync(call, TeamsControls.Leave, PressKind.Invoke, cancellationToken).ConfigureAwait(false))
+				is { } notPressed)
 			{
-				return ButtonMissing();
+				return notPressed;
 			}
 
 			var left = await Calls

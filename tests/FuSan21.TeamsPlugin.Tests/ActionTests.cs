@@ -67,6 +67,16 @@ public sealed class ActionTests : PluginFixture
 	}
 
 	[Test]
+	public async Task Quick_hand_presses_are_spaced_out_so_Teams_takes_each()
+	{
+		await StartAsync();
+
+		await AssertSucceedsAsync("raise-hand", "toggle", "raised");
+		await AssertSucceedsAsync("raise-hand", "toggle", "lowered");
+		await AssertSucceedsAsync("raise-hand", "raise", "raised");
+	}
+
+	[Test]
 	public async Task A_pinned_hand_is_opened_and_closed()
 	{
 		Teams.IsHandPinned = true;
@@ -93,15 +103,31 @@ public sealed class ActionTests : PluginFixture
 		Assert.That(Teams.Presses, Is.EqualTo(new[] { button + ":Menu" }));
 	}
 
-	[Test]
-	public async Task Starting_a_share_shows_Teams_and_opens_the_picker()
+	[TestCase(false)]
+	[TestCase(true)]
+	public async Task Starting_a_share_shows_Teams_and_opens_the_picker(bool keepsToolbar)
 	{
+		Teams.PickerKeepsToolbar = keepsToolbar;
 		await StartAsync();
 
 		var result = await ExecuteAsync("screen-share", "toggle");
 
 		Assert.That(result.Status, Is.EqualTo("Succeeded"));
 		Assert.That(Teams.Presses, Is.EqualTo(new[] { "Show", "share-button:Expand" }));
+	}
+
+	[Test]
+	public async Task An_open_picker_is_not_opened_again()
+	{
+		Teams.PickerKeepsToolbar = true;
+		await StartAsync();
+		await ExecuteAsync("screen-share", "toggle");
+		Teams.Presses.Clear();
+
+		var result = await ExecuteAsync("screen-share", "toggle");
+
+		Assert.That(result.Status, Is.EqualTo("Succeeded"));
+		Assert.That(Teams.Presses, Is.Empty);
 	}
 
 	[TestCase("toggle")]
@@ -200,6 +226,17 @@ public sealed class ActionTests : PluginFixture
 		await StartAsync();
 
 		await AssertFailsAsync(action, mode, ActionErrorCodes.Timeout);
+	}
+
+	[TestCase("microphone", "unmute")]
+	[TestCase("screen-share", "toggle")]
+	[TestCase("leave-call", null)]
+	public async Task A_button_Teams_turned_off_is_reported(string action, string? mode)
+	{
+		Teams.HasDisabledButtons = true;
+		await StartAsync();
+
+		await AssertFailsAsync(action, mode, ActionErrorCodes.Unavailable);
 	}
 
 	[Test]

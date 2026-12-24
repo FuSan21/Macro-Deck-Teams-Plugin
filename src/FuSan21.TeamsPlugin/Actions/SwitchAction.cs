@@ -84,9 +84,9 @@ internal abstract class SwitchAction(CallController calls) : CallAction(calls)
 			return ActionResult.Success(Side(same).StateId);
 		}
 
-		if (await PressAsync(state, call, current, cancellationToken).ConfigureAwait(false) == PressOutcome.Missing)
+		if (FailureOf(await PressAsync(state, call, current, cancellationToken).ConfigureAwait(false)) is { } failure)
 		{
-			return ButtonMissing();
+			return failure;
 		}
 
 		if (target is not { } wanted)

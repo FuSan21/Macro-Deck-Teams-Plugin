@@ -14,7 +14,7 @@ public sealed class CalibrationFlowTests
 	[SetUp]
 	public void CreateFlow()
 	{
-		_teams = new FakeTeams { IsGerman = true };
+		_teams = new FakeTeams { Clock = TimeProvider.System, IsGerman = true };
 		_flow = new CalibrationFlow(_teams);
 	}
 

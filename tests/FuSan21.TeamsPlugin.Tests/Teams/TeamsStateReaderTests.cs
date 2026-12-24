@@ -285,6 +285,8 @@ public sealed class TeamsStateReaderTests
 		Read(Of(MeetingWindow()));
 		Read(Of(CompactWindow(), CoveredWindow()), Seconds(1));
 		Assert.That(_state.Call!.CurrentWindow, Is.EqualTo(Compact));
+		Assert.That(_state.IsMainWindowCovered, Is.True);
+		Assert.That(Snapshot.IsControllable, Is.True, "the compact view still works");
 
 		Read(Of(CoveredWindow()), Seconds(5));
 		Read(Of(MeetingWindow()), Seconds(5));

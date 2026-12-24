@@ -65,6 +65,14 @@ internal abstract class CallAction(CallController calls)
 	protected static ActionResult ButtonMissing()
 		=> ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ButtonMissing());
 
+	/// <summary>The failure for a press that did not happen, or null when it did.</summary>
+	protected static ActionResult? FailureOf(PressOutcome outcome) => outcome switch
+	{
+		PressOutcome.Pressed => null,
+		PressOutcome.Disabled => ActionResult.Failed(ActionErrorCodes.Unavailable, Strings.Errors.ButtonDisabled()),
+		_ => ButtonMissing()
+	};
+
 	protected static ActionResult NotConfirmed()
 		=> ActionResult.Failed(ActionErrorCodes.Timeout, Strings.Errors.NotConfirmed());
 

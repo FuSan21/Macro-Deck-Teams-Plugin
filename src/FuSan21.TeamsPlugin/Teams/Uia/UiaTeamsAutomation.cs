@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Interop.UIAutomationClient;
 
 namespace FuSan21.TeamsPlugin.Teams.Uia;
@@ -12,7 +13,12 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 	// The page, readable even while the window is minimized. The window element itself then has only a title bar.
 	private const string PageClass = "Chrome_RenderWidgetHostHWND";
 
+	// UIA_E_ELEMENTNOTENABLED
+	private const int ElementNotEnabled = unchecked((int)0x80040200);
+
 	private const uint TimeoutMilliseconds = 2000;
+	// Teams disables the camera button for a moment while the camera starts or stops.
+	private static readonly TimeSpan _enableTimeout = TimeSpan.FromMilliseconds(1500);
 	private static readonly TimeSpan _menuTimeout = TimeSpan.FromSeconds(2);
 	private static readonly TimeSpan _menuCloseTimeout = TimeSpan.FromSeconds(1);
 	private static readonly TimeSpan _menuPollInterval = TimeSpan.FromMilliseconds(25);
@@ -36,7 +42,18 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 	public Task ShowWindowAsync(nint window, CancellationToken cancellationToken)
 		=> RunAsync("Showing the call window failed.", () =>
 		{
-			NativeMethods.BringToFront(window);
+			NativeMethods.RestoreIfMinimized(window);
+			using var com = new ComScope();
+			try
+			{
+				// Windows refuses SetForegroundWindow from a background process, but accepts focus set this way.
+				com.Add(EnsureAutomation().ElementFromHandle(window)).SetFocus();
+			}
+			catch (Exception exception) when (exception is COMException or InvalidOperationException)
+			{
+				// The window is restored, only not focused.
+			}
+
 			return true;
 		}, cancellationToken);
 
@@ -128,18 +145,27 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 
 	private PressOutcome Press(nint window, string controlId, PressKind kind)
 	{
+		var outcome = PressOutcome.Disabled;
+		WaitUntil(() => (outcome = TryPress(window, controlId, kind)) != PressOutcome.Disabled, _enableTimeout);
+		return outcome;
+	}
+
+	private PressOutcome TryPress(nint window, string controlId, PressKind kind)
+	{
 		using var com = new ComScope();
-		if (PageOf(com, window) is not { } root)
+		if (PageOf(com, window) is not { } root || Find(com, root, controlId) is not { } element)
 		{
 			return PressOutcome.Missing;
 		}
 
-		if (Find(com, root, controlId) is not { } element)
+		try
 		{
-			return PressOutcome.Missing;
+			return kind == PressKind.Invoke ? Invoke(com, element) : SetExpanded(com, element, kind == PressKind.Expand);
 		}
-
-		return kind == PressKind.Invoke ? Invoke(com, element) : SetExpanded(com, element, kind == PressKind.Expand);
+		catch (COMException exception) when (exception.HResult == ElementNotEnabled)
+		{
+			return PressOutcome.Disabled;
+		}
 	}
 
 	private PressOutcome PressInMenu(nint window, string controlId)
@@ -183,7 +209,8 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 				// The compact view sometimes closes the menu itself. The check below tells.
 			}
 
-			if (WaitFor(com, root, TeamsControls.Leave, _menuCloseTimeout) is not null)
+			// The buttons outlive the menu for a moment. Pressing one of those next time would do nothing.
+			if (WaitUntil(() => IsPresent(root, TeamsControls.Leave) && !IsPresent(root, TeamsControls.MenuMarker), _menuCloseTimeout))
 			{
 				return;
 			}
@@ -194,21 +221,31 @@ internal sealed class UiaTeamsAutomation : ITeamsAutomation, IDisposable
 
 	private IUIAutomationElement? WaitFor(ComScope com, IUIAutomationElement root, string controlId, TimeSpan timeout)
 	{
-		var waited = Stopwatch.StartNew();
-		while (true)
-		{
-			if (Find(com, root, controlId) is { } element)
-			{
-				return element;
-			}
+		IUIAutomationElement? element = null;
+		WaitUntil(() => (element = Find(com, root, controlId)) is not null, timeout);
+		return element;
+	}
 
+	private static bool WaitUntil(Func<bool> condition, TimeSpan timeout)
+	{
+		var waited = Stopwatch.StartNew();
+		while (!condition())
+		{
 			if (waited.Elapsed >= timeout)
 			{
-				return null;
+				return false;
 			}
 
 			Thread.Sleep(_menuPollInterval);
 		}
+
+		return true;
+	}
+
+	private bool IsPresent(IUIAutomationElement root, string controlId)
+	{
+		using var com = new ComScope();
+		return Find(com, root, controlId) is not null;
 	}
 
 	private IUIAutomationElement? PageOf(ComScope com, nint window)

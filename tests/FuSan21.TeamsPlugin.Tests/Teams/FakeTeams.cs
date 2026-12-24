@@ -7,6 +7,9 @@ internal sealed class FakeTeams : ITeamsAutomation
 {
 	private readonly Lock _gate = new();
 	private bool _pickerOpen;
+	private DateTimeOffset _lastHandPress = DateTimeOffset.MinValue;
+
+	public required TimeProvider Clock { get; init; }
 
 	public bool IsRunning { get; set; } = true;
 
@@ -30,6 +33,11 @@ internal sealed class FakeTeams : ITeamsAutomation
 
 	/// <summary>Presses are accepted, but nothing changes.</summary>
 	public bool IgnoresPresses { get; set; }
+
+	/// <summary>The picker leaves the toolbar readable, as it does after the meeting window was restored.</summary>
+	public bool PickerKeepsToolbar { get; set; }
+
+	public bool HasDisabledButtons { get; set; }
 
 	public Exception? Failure { get; set; }
 
@@ -60,7 +68,7 @@ internal sealed class FakeTeams : ITeamsAutomation
 		{
 			var control = Read().Windows.SingleOrDefault(candidate => candidate.Handle == window)?.Controls.GetValueOrDefault(controlId);
 			var isOffered = kind == PressKind.Invoke ? control?.CanInvoke == true : control?.Expanded is not null;
-			return Task.FromResult(isOffered ? Press(controlId, kind.ToString()) : PressOutcome.Missing);
+			return Task.FromResult(isOffered && HasDisabledButtons ? PressOutcome.Disabled : isOffered ? Press(controlId, kind.ToString()) : PressOutcome.Missing);
 		}
 	}
 
@@ -97,7 +105,13 @@ internal sealed class FakeTeams : ITeamsAutomation
 				IsCameraOn = !IsCameraOn;
 				break;
 			case TeamsControls.Hand:
-				IsHandRaised = !IsHandRaised;
+				// The live client ignores a hand press that comes too soon after the last one.
+				if (Clock.GetUtcNow() - _lastHandPress >= TimeSpan.FromMilliseconds(500))
+				{
+					IsHandRaised = !IsHandRaised;
+				}
+
+				_lastHandPress = Clock.GetUtcNow();
 				break;
 			case TeamsControls.Chat:
 				IsChatOpen = how == nameof(PressKind.Expand);
@@ -131,7 +145,7 @@ internal sealed class FakeTeams : ITeamsAutomation
 			return Readings.Of(Readings.HomeWindow());
 		}
 
-		if (_pickerOpen)
+		if (_pickerOpen && !PickerKeepsToolbar)
 		{
 			return Readings.Of(Readings.CoveredWindow(), Readings.HomeWindow());
 		}
@@ -146,6 +160,11 @@ internal sealed class FakeTeams : ITeamsAutomation
 		if (IsHandPinned)
 		{
 			meeting = meeting.With(TeamsControls.Hand, Readings.Expandable("Raise", "", IsHandRaised));
+		}
+
+		if (_pickerOpen)
+		{
+			meeting = meeting.With(TeamsControls.Share, Readings.Expandable("Share", "Share content", expanded: true));
 		}
 
 		return Readings.Of(meeting.Without([.. RemovedButtons]), Readings.HomeWindow());

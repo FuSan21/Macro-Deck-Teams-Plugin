@@ -52,6 +52,12 @@ internal sealed class CameraAction(CallController calls) : SwitchAction(calls)
 
 internal sealed class RaiseHandAction(CallController calls) : SwitchAction(calls)
 {
+	// Teams silently ignores a hand press that follows the previous one within about 0.4 seconds.
+	private static readonly TimeSpan _pressGap = TimeSpan.FromSeconds(1);
+
+	// Written only while the controller runs this action, which it does one at a time.
+	private DateTimeOffset _lastPress = DateTimeOffset.MinValue;
+
 	public override string Id => "raise-hand";
 
 	public override LocalizedText Name => Strings.Actions.RaiseHand.Name();
@@ -69,7 +75,14 @@ internal sealed class RaiseHandAction(CallController calls) : SwitchAction(calls
 	protected override bool HasButton(CallButtons buttons)
 		=> (buttons & (CallButtons.Hand | CallButtons.PinnedHand | CallButtons.Reactions)) != 0;
 
-	protected override Task<PressOutcome> PressAsync(
+	protected override async Task<PressOutcome> PressAsync(
+		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
+	{
+		_lastPress = await Calls.SpaceOutAsync(_lastPress, _pressGap, cancellationToken).ConfigureAwait(false);
+		return await PressNowAsync(state, call, isOn, cancellationToken).ConfigureAwait(false);
+	}
+
+	private Task<PressOutcome> PressNowAsync(
 		TeamsState state, TeamsCall call, bool? isOn, CancellationToken cancellationToken)
 	{
 		if (state.Snapshot.Buttons.HasFlag(CallButtons.PinnedHand))

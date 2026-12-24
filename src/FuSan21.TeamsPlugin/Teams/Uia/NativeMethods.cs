@@ -44,15 +44,12 @@ internal static partial class NativeMethods
 		return found;
 	}
 
-	/// <summary>Best effort: Windows may refuse the foreground change and flash the taskbar button instead.</summary>
-	public static void BringToFront(nint window)
+	public static void RestoreIfMinimized(nint window)
 	{
 		if (IsIconic(window))
 		{
 			ShowWindow(window, Restore);
 		}
-
-		SetForegroundWindow(window);
 	}
 
 	[LibraryImport("user32.dll")]
@@ -91,8 +88,4 @@ internal static partial class NativeMethods
 	[LibraryImport("user32.dll")]
 	[return: MarshalAs(UnmanagedType.Bool)]
 	private static partial bool ShowWindow(nint window, int command);
-
-	[LibraryImport("user32.dll")]
-	[return: MarshalAs(UnmanagedType.Bool)]
-	private static partial bool SetForegroundWindow(nint window);
 }

@@ -1,12 +1,16 @@
 using FuSan21.TeamsPlugin.Teams;
 using MacroDeck.Sdk.Actions;
+using Serilog;
 
 namespace FuSan21.TeamsPlugin.Actions;
 
 /// <summary>Runs one action at a time against the current call and waits for what really happened.</summary>
-internal sealed class CallController(TeamsWatcher watcher, ITeamsAutomation automation, TimeProvider time) : IDisposable
+internal sealed class CallController(
+	TeamsWatcher watcher, ITeamsAutomation automation, TimeProvider time, ILogger logger) : IDisposable
 {
 	private static readonly TimeSpan _confirmInterval = TimeSpan.FromMilliseconds(100);
+
+	private readonly ILogger _logger = logger.ForContext<CallController>();
 
 	// Two quick toggles must see each other's result, or both would press for the same target.
 	private readonly SemaphoreSlim _turn = new(1, 1);
@@ -24,8 +28,9 @@ internal sealed class CallController(TeamsWatcher watcher, ITeamsAutomation auto
 				? await action(state, call).ConfigureAwait(false)
 				: Unreachable(state.Snapshot);
 		}
-		catch (TeamsAutomationException)
+		catch (TeamsAutomationException exception)
 		{
+			_logger.Warning(exception, "A Teams action failed.");
 			return ActionResult.Failed(ActionErrorCodes.ProviderError, Strings.Errors.TeamsFailed());
 		}
 		finally
@@ -63,6 +68,19 @@ internal sealed class CallController(TeamsWatcher watcher, ITeamsAutomation auto
 
 			await Task.Delay(_confirmInterval, time, cancellationToken).ConfigureAwait(false);
 		}
+	}
+
+	/// <summary>Waits until <paramref name="gap" /> has passed since <paramref name="previous" />, and returns the time then.</summary>
+	public async Task<DateTimeOffset> SpaceOutAsync(
+		DateTimeOffset previous, TimeSpan gap, CancellationToken cancellationToken)
+	{
+		var remaining = previous + gap - time.GetUtcNow();
+		if (remaining > TimeSpan.Zero)
+		{
+			await Task.Delay(remaining, time, cancellationToken).ConfigureAwait(false);
+		}
+
+		return time.GetUtcNow();
 	}
 
 	public void Dispose() => _turn.Dispose();

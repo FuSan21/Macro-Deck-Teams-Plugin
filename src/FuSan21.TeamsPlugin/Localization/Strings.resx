@@ -151,6 +151,9 @@
   <data name="Errors.ButtonMissing" xml:space="preserve">
     <value>This button is not on your Teams meeting toolbar right now.</value>
   </data>
+  <data name="Errors.ButtonDisabled" xml:space="preserve">
+    <value>Teams has turned this button off. The organizer may not allow it, or no device is connected.</value>
+  </data>
   <data name="Errors.NotConfirmed" xml:space="preserve">
     <value>Teams did not confirm the change in time.</value>
   </data>

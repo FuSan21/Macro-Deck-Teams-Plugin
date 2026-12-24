@@ -9,6 +9,8 @@ internal static class TeamsControls
 	public const string Share = "share-button";
 	public const string ReactionMenu = "reaction-menu-button";
 	public const string Hand = "raisehands-button";
+	/// <summary>A button that exists only while the reaction menu is open.</summary>
+	public const string MenuMarker = "like-button";
 	public const string Chat = "chat-button";
 	public const string People = "roster-button";
 	public const string Duration = "call-duration-custom";

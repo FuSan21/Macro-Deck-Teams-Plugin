@@ -18,13 +18,13 @@ public abstract class PluginFixture
 	[SetUp]
 	public void CreateHarness()
 	{
-		Teams = new FakeTeams();
 		Harness = PluginTestHarness.Create(builder =>
 		{
 			builder.UseLocalization(Strings.LocalizationCatalog).RegisterIntegration<PluginIntegration>();
 			builder.Services.AddTeams();
-			builder.Services.AddSingleton<ITeamsAutomation>(Teams);
+			builder.Services.AddSingleton<ITeamsAutomation>(services => new FakeTeams { Clock = services.GetRequiredService<TimeProvider>() });
 		});
+		Teams = (FakeTeams)Harness.Services.GetRequiredService<ITeamsAutomation>();
 	}
 
 	[TearDown]

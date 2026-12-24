@@ -87,6 +87,12 @@ internal sealed record TeamsState(TeamsSnapshot Snapshot)
 	/// <summary>Windows that show the Leave button in the latest reading.</summary>
 	public IReadOnlySet<nint> CallWindows { get; init; } = new HashSet<nint>();
 
+	/// <summary>The share picker or the reaction menu is open in the meeting window, also when the compact view still works.</summary>
+	public bool IsMainWindowCovered { get; init; }
+
+	/// <summary>The share picker is open. It covers the toolbar only sometimes, but then the button cannot tell.</summary>
+	public bool IsPickerOpen { get; init; }
+
 	public DateTimeOffset? HiddenSince { get; init; }
 
 	public DateTimeOffset? UnknownLabelSince { get; init; }

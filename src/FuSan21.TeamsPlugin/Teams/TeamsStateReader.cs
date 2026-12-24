@@ -136,6 +136,9 @@ internal static partial class TeamsStateReader
 		{
 			Call = call,
 			CallWindows = callWindows,
+			IsMainWindowCovered = reading.Windows.Any(other => other.Handle == call.MainWindow && HidesToolbar(other)),
+			IsPickerOpen = snapshot.IsSharing == false
+				&& window.Controls.GetValueOrDefault(TeamsControls.Share)?.Expanded == true,
 			UnknownLabelSince = unknownSince
 		}, isNew ? new CallEvent(CallEventKind.Started) : null);
 	}
@@ -182,7 +185,11 @@ internal static partial class TeamsStateReader
 		var snapshot = now - since >= CoveredLimit
 			? new TeamsSnapshot(TeamsStatus.ControlsHidden) { IsCovered = true }
 			: state.Snapshot with { IsCovered = true };
-		return new TeamsState(snapshot) { Call = call with { CoveredSince = since, MissingSince = null } };
+		return new TeamsState(snapshot)
+		{
+			Call = call with { CoveredSince = since, MissingSince = null },
+			IsMainWindowCovered = true
+		};
 	}
 
 	private static TeamsState WithoutCall(TeamsState state, TeamsReading reading, DateTimeOffset now)
